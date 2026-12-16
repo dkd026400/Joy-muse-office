@@ -1403,7 +1403,7 @@ function startResidentWalk(r, now) {
   const otherZone = far.filter(i => zoneOf(spots[i].x, spots[i].y).key !== curZone);
   let pool = (otherZone.length && Math.random() < .8) ? otherZone : far;
   const other = residents[r.kind === 'pickle' ? 'muse' : 'pickle'];
-  const spaced = pool.filter(i => !other.active || Math.hypot(spots[i].x - other.x, spots[i].y - other.y) > 155);
+  const spaced = pool.filter(i => !other.active || Math.hypot(spots[i].x - other.x, spots[i].y - other.y) > 185);
   if (spaced.length) pool = spaced;
   if (!pool.length) pool = all;
   const idx = pool[Math.floor(Math.random() * pool.length)];
@@ -1489,6 +1489,21 @@ function updateResidents(dt, now) {
       renderPeople();
     }
     checkResidentBubbles(r, now);
+  }
+
+  /* 상주 캐릭터끼리 붙어 서 있으면 살짝 떨어뜨림 (커진 몸에 맞춘 여유 거리) */
+  const a = residents.pickle, b = residents.muse;
+  if (a.active && b.active && !a.walking && !b.walking) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 0.001 && d < 92) {
+      const push = (92 - d) / 2;
+      const ux = dx / d, uy = dy / d;
+      const pa = freeSpot(clamp(a.x - ux * push, BOUNDS.x0, BOUNDS.x1), clamp(a.y - uy * push, BOUNDS.y0, BOUNDS.y1));
+      const pb = freeSpot(clamp(b.x + ux * push, BOUNDS.x0, BOUNDS.x1), clamp(b.y + uy * push, BOUNDS.y0, BOUNDS.y1));
+      a.x = pa.x; a.y = pa.y;
+      b.x = pb.x; b.y = pb.y;
+    }
   }
 }
 
