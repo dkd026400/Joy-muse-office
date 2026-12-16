@@ -315,7 +315,7 @@ function drawWhiteboard(c, x, y, w, h) {
   const items = Object.entries(board)
     .map(([k, v]) => ({ k, ...v }))
     .sort((a, b) => (b.ts || 0) - (a.ts || 0))
-    .slice(0, 3);
+    .slice(0, 2);
   c.font = `500 10.5px ${FONT}`;
   if (!items.length) {
     c.fillStyle = '#B9C6C1';
