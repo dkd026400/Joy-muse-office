@@ -18,6 +18,16 @@ const FIREBASE_CONFIG = {
 const W = 1200, H = 800;
 const BOUNDS = { x0: 62, x1: 1138, y0: 152, y1: 742 };
 
+/* 통과할 수 없는 가구 (발끝 좌표 기준) */
+const OBSTACLES = [
+  { x0: 100, x1: 300, y0: 186, y1: 288 },   /* 조이 책상 */
+  { x0: 330, x1: 530, y0: 186, y1: 288 },   /* 뮤대리 책상 */
+  { x0: 516, x1: 574, y0: 124, y1: 232 },   /* 책장 */
+  { x0: 134, x1: 428, y0: 508, y1: 644 },   /* 소파 */
+  { x0: 772, x1: 1048, y0: 498, y1: 640 }   /* 커피바 */
+];
+const TABLE = { cx: 875, cy: 322, rx: 168, ry: 84 };
+
 const ZONES = [
   { key:'work',    name:'작업실',        icon:'🪑', x0:40,  x1:590,  y0:110, y1:440, tint:'rgba(169,201,232,.13)' },
   { key:'meeting', name:'회의실',        icon:'💬', x0:590, x1:1160, y0:110, y1:440, tint:'rgba(156,195,176,.15)' },
@@ -68,7 +78,7 @@ let scale = 1, offX = 0, offY = 0, dpr = 1, bgDirty = true;
 const me = {
   uid: null, name: '', role: '', roleIcon: '', kind: 'joy', color: '#EFA396',
   x: 200, y: 322, tx: null, ty: null, walking: false, phase: 0, facing: 1, seed: 1,
-  status: 'work', zone: 'work'
+  status: 'work', zone: 'work', lastDist: Infinity, stallT: 0
 };
 let profile = null;
 let db = null;
@@ -126,6 +136,26 @@ function zoneOf(x, y) {
   return { key:'hall', name:'이동 중', icon:'🚶' };
 }
 const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+/* 가구 밖으로 밀어내기 (걸리거나 끼지 않고 가장자리를 따라 미끌어짐) */
+function keepOut(x, y) {
+  let px = x, py = y;
+  const nx = (px - TABLE.cx) / TABLE.rx, ny = (py - TABLE.cy) / TABLE.ry;
+  const d = Math.hypot(nx, ny);
+  if (d < 1) {
+    if (d < 0.0001) { px = TABLE.cx; py = TABLE.cy + TABLE.ry; }
+    else { px = TABLE.cx + (nx / d) * TABLE.rx; py = TABLE.cy + (ny / d) * TABLE.ry; }
+  }
+  for (const r of OBSTACLES) {
+    if (px > r.x0 && px < r.x1 && py > r.y0 && py < r.y1) {
+      const dl = px - r.x0, dr = r.x1 - px, dt = py - r.y0, db = r.y1 - py;
+      const m = Math.min(dl, dr, dt, db);
+      if (m === dl) px = r.x0; else if (m === dr) px = r.x1;
+      else if (m === dt) py = r.y0; else py = r.y1;
+    }
+  }
+  return { x: clamp(px, BOUNDS.x0, BOUNDS.x1), y: clamp(py, BOUNDS.y0, BOUNDS.y1) };
+}
 function timeStr(ts) {
   const d = new Date(ts || Date.now());
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -752,7 +782,7 @@ function drawActor(c, o) {
   }
 
   /* 이름표 */
-  drawNameTag(c, x, by - 74, o);
+  drawNameTag(c, x, by - 74 + (o.tagShift || 0), o);
 }
 
 function drawNameTag(c, x, topY, o) {
@@ -887,11 +917,13 @@ function frame(now) {
     });
   }
   actors.sort((a, b) => a.y - b.y);
+  let ai = 0;
   for (const a of actors) {
+    a.tagShift = (ai++ % 2) ? -17 : 0;
     drawActor(ctx, a);
     const b = bubbles[a.uid];
     if (b && b.until > nowMs) {
-      drawBubble(ctx, a.x, a.y - 74 - 33, b.text, a.isMe ? P.pinkDeep : 'rgba(216,196,172,.9)');
+      drawBubble(ctx, a.x, a.y - 74 - 33 + (a.tagShift || 0), b.text, a.isMe ? P.pinkDeep : 'rgba(216,196,172,.9)');
     }
   }
   requestAnimationFrame(frame);
@@ -908,8 +940,8 @@ function update(dt) {
   if (vx || vy) {
     me.tx = null; me.ty = null;
     const len = Math.hypot(vx, vy) || 1;
-    me.x = clamp(me.x + (vx / len) * SPEED * dt, BOUNDS.x0, BOUNDS.x1);
-    me.y = clamp(me.y + (vy / len) * SPEED * dt, BOUNDS.y0, BOUNDS.y1);
+    const p = keepOut(me.x + (vx / len) * SPEED * dt, me.y + (vy / len) * SPEED * dt);
+    me.x = p.x; me.y = p.y;
     me.walking = true;
     me.phase += dt * 11;
     if (vx) me.facing = vx > 0 ? 1 : -1;
@@ -922,11 +954,14 @@ function update(dt) {
       pushMe(true);
     } else {
       const step = Math.min(d, SPEED * dt);
-      me.x = clamp(me.x + (dx / d) * step, BOUNDS.x0, BOUNDS.x1);
-      me.y = clamp(me.y + (dy / d) * step, BOUNDS.y0, BOUNDS.y1);
+      const p = keepOut(me.x + (dx / d) * step, me.y + (dy / d) * step);
+      me.x = p.x; me.y = p.y;
       me.walking = true;
       me.phase += dt * 11;
       if (Math.abs(dx) > 1) me.facing = dx > 0 ? 1 : -1;
+      /* 가구에 막혀 진척이 없으면 잠시 뒤 멈춤 */
+      if (d < me.lastDist - 0.8) { me.lastDist = d; me.stallT = 0; }
+      else if ((me.stallT += dt) > 1.3) { me.tx = me.ty = null; me.walking = false; me.lastDist = Infinity; me.stallT = 0; pushMe(true); }
       pushMe(false);
     }
   } else if (me.walking) {
@@ -975,8 +1010,11 @@ canvas.addEventListener('pointerdown', e => {
   const r = canvas.getBoundingClientRect();
   const wx = (e.clientX - r.left - offX) / scale;
   const wy = (e.clientY - r.top - offY) / scale;
-  me.tx = clamp(wx, BOUNDS.x0, BOUNDS.x1);
-  me.ty = clamp(wy, BOUNDS.y0, BOUNDS.y1);
+  const t = keepOut(clamp(wx, BOUNDS.x0, BOUNDS.x1), clamp(wy, BOUNDS.y0, BOUNDS.y1));
+  me.tx = t.x;
+  me.ty = t.y;
+  me.lastDist = Infinity;
+  me.stallT = 0;
   hideHint();
 });
 window.addEventListener('keydown', e => {
