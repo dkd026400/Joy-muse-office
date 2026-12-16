@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>조이 &amp; 뮤대리 오피스</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>">
 </head>
 <body>
@@ -90,7 +90,7 @@
 <div class="modal" id="entryModal" hidden>
   <div class="modal-card">
     <h1>누구로 입장할까요?</h1>
-    <p class="modal-sub">조이와 뮤대리는 같은 오피스를 실시간으로 함께 써요.<br>다른 기기에서 다른 캐릭터로 들어오면 서로 보여요.</p>
+    <p class="modal-sub">조이·뮤대리·피클이는 같은 오피스를 실시간으로 함께 써요.<br>아무도 직접 들어오지 않은 캐릭터는 알아서 상주하며 오피스를 돌아다녀요.</p>
 
     <div class="picker" id="picker">
       <button class="pick" data-kind="joy" type="button">
@@ -104,6 +104,12 @@
         <span class="pick-name">뮤대리 <em>(Muse)</em></span>
         <span class="pick-role">🔍 정보 탐색 · 공유 &amp; 정리</span>
         <span class="pick-desc">리서치 · 자료 정리</span>
+      </button>
+      <button class="pick" data-kind="pickle" type="button">
+        <span class="pick-ava" data-ava="pickle"></span>
+        <span class="pick-name">피클이 <em>(Pickle)</em></span>
+        <span class="pick-role">🩷 AI 비서 · 일정/콘텐츠 챙김</span>
+        <span class="pick-desc">일정 · 콘텐츠 챙김</span>
       </button>
       <button class="pick" data-kind="custom" type="button">
         <span class="pick-ava" data-ava="custom"></span>
@@ -125,6 +131,6 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

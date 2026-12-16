@@ -196,6 +196,11 @@ body{
   background:rgba(156,195,176,.22);color:#4B7E68;white-space:nowrap;
 }
 .badge.joy{background:rgba(242,167,160,.22);color:#B85F53}
+.badge.pickle{background:rgba(249,180,196,.3);color:#B85F7A}
+.state-chip{font-size:9.5px;font-weight:700;padding:1.5px 6px;border-radius:999px;white-space:nowrap}
+.state-chip.resident{background:#F4EADF;color:#8B7565}
+.state-chip.direct{background:rgba(156,195,176,.25);color:#4B7E68}
+.person.resident{background:#FFFBF6;border-style:dashed}
 .person-sub{font-size:11px;color:var(--ink-soft);margin-top:2px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .person-zone{font-size:10.5px;color:#8B7565;background:var(--cream);border-radius:999px;padding:1.5px 7px}
 .mini-note{font-size:10.5px;color:#B6A392;padding:0 14px 12px;margin:0;line-height:1.5}
@@ -209,7 +214,7 @@ body{
 }
 .modal[hidden]{display:none}
 .modal-card{
-  width:min(560px,100%);max-height:92dvh;overflow-y:auto;
+  width:min(620px,100%);max-height:92dvh;overflow-y:auto;
   background:var(--paper);border-radius:24px;padding:24px 22px 20px;
   box-shadow:0 24px 60px rgba(84,68,58,.3);text-align:center;
   animation:pop .28s ease-out;
@@ -217,7 +222,7 @@ body{
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 .modal-card h1{font-size:19px;margin:2px 0 6px;letter-spacing:-.3px}
 .modal-sub{font-size:12.5px;color:var(--ink-soft);line-height:1.65;margin:0 0 16px}
-.picker{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.picker{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
 .pick{
   display:flex;flex-direction:column;align-items:center;gap:3px;
   padding:13px 7px 12px;border-radius:16px;border:1.6px solid var(--line);
@@ -229,8 +234,9 @@ body{
 .pick-ava canvas{width:100%;height:100%;display:block}
 .pick-name{font-size:13px;font-weight:700}
 .pick-name em{font-style:normal;color:var(--ink-soft);font-weight:600;font-size:10.5px}
-.pick-role{font-size:10.5px;font-weight:600;color:#4B7E68;background:rgba(156,195,176,.18);border-radius:999px;padding:2px 8px;margin-top:2px}
+.pick-role{font-size:10.5px;font-weight:600;color:#4B7E68;background:rgba(156,195,176,.18);border-radius:999px;padding:2px 8px;margin-top:2px;line-height:1.35;text-align:center;max-width:100%}
 .pick[data-kind="joy"] .pick-role{color:#B85F53;background:rgba(242,167,160,.2)}
+.pick[data-kind="pickle"] .pick-role{color:#B85F7A;background:rgba(249,180,196,.28)}
 .pick[data-kind="custom"] .pick-role{color:#8A6C2F;background:rgba(245,217,139,.3)}
 .pick-desc{font-size:10px;color:#B6A392}
 .custom-row{display:flex;gap:9px;margin-top:12px;align-items:center}

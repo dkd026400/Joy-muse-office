@@ -43,7 +43,8 @@ const STATUS = {
 
 const PRESETS = {
   joy:  { kind:'joy',  name:'조이',   role:'크리에이터 · 운영',        roleIcon:'✨', color:'#EFA396', seat:{x:200,y:322} },
-  muse: { kind:'muse', name:'뮤대리', role:'정보 탐색 · 공유 & 정리',  roleIcon:'🔍', color:'#8FB6A6', seat:{x:430,y:322} }
+  muse: { kind:'muse', name:'뮤대리', role:'정보 탐색 · 공유 & 정리',  roleIcon:'🔍', color:'#8FB6A6', seat:{x:430,y:322} },
+  pickle: { kind:'pickle', name:'피클이', role:'🩷 AI 비서 · 일정/콘텐츠 챙김', roleIcon:'🩷', color:'#F9B4C4', seat:{x:300,y:352} }
 };
 const CUSTOM_ROLE = { role:'오피스 메이트', roleIcon:'🎨' };
 const PALETTE = ['#EFA396','#8FB6A6','#9BB8DE','#E0B76A','#C3A2D6','#7FBFC4'];
@@ -674,6 +675,7 @@ function drawSnackTable(c, x, y) {
    캐릭터
    ══════════════════════════════════════════════════════════════ */
 function drawActor(c, o) {
+  if (o.kind === 'pickle') { drawPickleActor(c, o); return; }
   const { x, y, kind, color, t } = o;
   const walk = !!o.walking;
   const ph = o.phase || 0;
@@ -808,6 +810,101 @@ function drawActor(c, o) {
   drawNameTag(c, x, by - 74 + (o.tagShift || 0), o);
 }
 
+/* ── 피클이: 연분홍 ㅊ 모양 몸체 ──────────────────────────── */
+function star4(c, cx, cy, r, alpha) {
+  if (alpha <= .02) return;
+  c.save();
+  c.globalAlpha = alpha;
+  c.fillStyle = '#FFF4B8';
+  c.strokeStyle = '#F1D77E'; c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(cx, cy - r);
+  c.quadraticCurveTo(cx + r * .16, cy - r * .16, cx + r, cy);
+  c.quadraticCurveTo(cx + r * .16, cy + r * .16, cx, cy + r);
+  c.quadraticCurveTo(cx - r * .16, cy + r * .16, cx - r, cy);
+  c.quadraticCurveTo(cx - r * .16, cy - r * .16, cx, cy - r);
+  c.closePath(); c.fill(); c.stroke();
+  c.restore();
+}
+
+function drawPickleBody(c, x, by, o) {
+  o = o || {};
+  const walk = !!o.walk;
+  const ph = o.ph || 0;
+  const t = o.t || 0;
+  const seed = o.seed || 0;
+  const FILL_TOP = '#FFB8C9', FILL_BOT = '#F9B4C4', EDGE = '#E0899D';
+  const swing = walk ? Math.sin(ph) * 3.4 : 0;
+
+  /* ㅊ 다리 (두 갈래) */
+  const legTopY = by - 38;
+  const legLx = x - 15 + swing * .5, legLy = by - 4 - (walk ? Math.max(0, Math.sin(ph)) * 1.6 : 0);
+  const legRx = x + 15 - swing * .5, legRy = by - 4 - (walk ? Math.max(0, -Math.sin(ph)) * 1.6 : 0);
+  c.lineCap = 'round';
+  c.strokeStyle = EDGE; c.lineWidth = 12.4;
+  c.beginPath(); c.moveTo(x - 5, legTopY); c.lineTo(legLx, legLy); c.stroke();
+  c.beginPath(); c.moveTo(x + 5, legTopY); c.lineTo(legRx, legRy); c.stroke();
+  c.strokeStyle = FILL_BOT; c.lineWidth = 8;
+  c.beginPath(); c.moveTo(x - 5, legTopY); c.lineTo(legLx, legLy); c.stroke();
+  c.beginPath(); c.moveTo(x + 5, legTopY); c.lineTo(legRx, legRy); c.stroke();
+
+  /* ㅊ 위 획 */
+  c.save();
+  c.translate(x, by - 52); c.rotate(-.06);
+  fillRR(c, -5.5, -19, 11, 22, 5.5, FILL_TOP, EDGE, 2.2);
+  c.restore();
+
+  /* ㅊ 가로 몸통 */
+  const grad = c.createLinearGradient(0, by - 58, 0, by - 33);
+  grad.addColorStop(0, FILL_TOP); grad.addColorStop(1, FILL_BOT);
+  fillRR(c, x - 24, by - 58, 48, 25, 12.5, grad, EDGE, 2.4);
+  c.save();
+  c.globalAlpha = .5; c.fillStyle = '#FFFFFF';
+  rr(c, x - 17, by - 54, 15, 4, 2); c.fill();
+  c.restore();
+
+  /* 반짝이는 두 눈 */
+  const ey = by - 46.5;
+  [-8.4, 8.4].forEach(dx => {
+    c.fillStyle = '#4B2E3A';
+    c.beginPath(); c.ellipse(x + dx, ey, 3.6, 4.1, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#FFFFFF';
+    c.beginPath(); c.arc(x + dx - 1.2, ey - 1.4, 1.5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(x + dx + 1.2, ey + 1.3, .8, 0, Math.PI * 2); c.fill();
+  });
+  /* 볼 · 입 */
+  c.fillStyle = 'rgba(232,106,138,.5)';
+  c.beginPath(); c.arc(x - 16, by - 41, 3.2, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(x + 16, by - 41, 3.2, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#A64962'; c.lineWidth = 1.7; c.lineCap = 'round';
+  c.beginPath(); c.arc(x, by - 43, 3.4, .25, Math.PI - .25); c.stroke();
+
+  /* 반짝이 별 */
+  const tw1 = .45 + .45 * Math.sin(t * 2.6 + seed);
+  const tw2 = .45 + .45 * Math.sin(t * 2.1 + seed + 2.2);
+  star4(c, x + 26, by - 60, 5.5, Math.max(0, tw1));
+  star4(c, x - 28, by - 50, 3.8, Math.max(0, tw2));
+}
+
+function drawPickleActor(c, o) {
+  const { x, y, t } = o;
+  const walk = !!o.walking;
+  const ph = o.phase || 0;
+  const bob = walk ? Math.abs(Math.sin(ph)) * 2.2 - 1.1 : Math.sin(t * 1.7 + (o.seed || 0)) * 0.9;
+  const by = y + bob;
+  c.save();
+  c.globalAlpha = .18; c.fillStyle = '#5B4636';
+  c.beginPath(); c.ellipse(x, y + 1, 16, 5.5, 0, 0, Math.PI * 2); c.fill();
+  c.restore();
+  drawPickleBody(c, x, by, { walk, ph, t, seed: o.seed || 0 });
+  if (o.statusEmoji) {
+    c.font = `13px ${FONT}`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(o.statusEmoji, x + 27, by - 58);
+  }
+  drawNameTag(c, x, by - 74 + (o.tagShift || 0), o);
+}
+
 function drawNameTag(c, x, topY, o) {
   const tagH = 33;
   const y = topY - tagH;
@@ -830,7 +927,7 @@ function drawNameTag(c, x, topY, o) {
   c.fillStyle = P.ink;
   c.fillText(o.name, x, y + 15);
   c.font = `600 9.5px ${FONT}`;
-  c.fillStyle = o.kind === 'joy' ? '#B85F53' : o.kind === 'muse' ? '#4B7E68' : '#8A6C2F';
+  c.fillStyle = o.kind === 'joy' ? '#B85F53' : o.kind === 'muse' ? '#4B7E68' : o.kind === 'pickle' ? '#B85F7A' : '#8A6C2F';
   c.fillText(o.role || '', x, y + 27);
 
   /* 꼬리 */
@@ -908,6 +1005,7 @@ function frame(now) {
   lastT = now;
   const t = now / 1000;
   update(dt);
+  updateResidents(dt, now);
   if (bgDirty) renderBG();
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -933,10 +1031,20 @@ function frame(now) {
     const r = others[uid];
     if (!r) continue;
     actors.push({
-      x: r.x, y: r.y, walking: r.walking, phase: r.phase, seed: 2.4,
+      x: r.x, y: r.y, walking: r.walking, phase: r.phase, seed: 2.4, facing: r.facing || 1,
       kind: u.kind || 'custom', color: u.color || '#9BB8DE', name: u.name || '게스트',
       role: u.role || '', statusEmoji: STATUS[u.status] ? STATUS[u.status].emoji : '',
       isMe: false, uid, t
+    });
+  }
+  /* 상주 중인 피클이 · 뮤대리 */
+  for (const kind of RESIDENT_KINDS) {
+    const r = residents[kind];
+    if (!r.active) continue;
+    actors.push({
+      x: r.x, y: r.y, walking: r.walking, phase: r.phase, seed: r.seed, facing: r.facing,
+      kind: r.kind, color: r.color, name: r.name, role: r.role,
+      statusEmoji: '', isMe: false, uid: r.uid, t
     });
   }
   actors.sort((a, b) => a.y - b.y);
@@ -946,7 +1054,8 @@ function frame(now) {
     drawActor(ctx, a);
     const b = bubbles[a.uid];
     if (b && b.until > nowMs) {
-      drawBubble(ctx, a.x, a.y - 74 - 33 + (a.tagShift || 0), b.text, a.isMe ? P.pinkDeep : 'rgba(216,196,172,.9)');
+      const bCol = a.isMe ? P.pinkDeep : a.kind === 'pickle' ? '#E0899D' : a.kind === 'muse' ? 'rgba(95,156,130,.85)' : 'rgba(216,196,172,.9)';
+      drawBubble(ctx, a.x, a.y - 74 - 33 + (a.tagShift || 0), b.text, bCol);
     }
   }
   requestAnimationFrame(frame);
@@ -1060,6 +1169,289 @@ function hideHint() {
 }
 window.addEventListener('resize', () => { resize(); });
 if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(wrapEl);
+
+/* ══════════════════════════════════════════════════════════════
+   상주 모드 (피클이 · 뮤대리) — 직접 접속자가 없을 때 알아서 돌아다님
+   ══════════════════════════════════════════════════════════════ */
+const RESIDENT_KINDS = ['pickle', 'muse'];
+
+/* 상주 캐릭터가 자주 들르는 자리 (가구와 겹치지 않는 빈 공간) */
+const RESIDENT_SPOTS = {
+  pickle: [
+    { x: 284, y: 352 },   /* 작업실 · 조이 책상 옆 */
+    { x: 392, y: 366 },   /* 작업실 · 책상 앞 */
+    { x: 876, y: 176 },   /* 회의실 · 화이트보드 앞 */
+    { x: 644, y: 258 },   /* 회의실 · 테이블 왼쪽 */
+    { x: 876, y: 676 },   /* 라운지 · 커피바 앞 */
+    { x: 610, y: 596 }    /* 라운지 · 가운데 */
+  ],
+  muse: [
+    { x: 494, y: 344 },   /* 작업실 · 뮤대리 책상 옆 */
+    { x: 350, y: 364 },   /* 작업실 · 조이 책상 앞쪽 */
+    { x: 984, y: 188 },   /* 회의실 · 화이트보드 앞 */
+    { x: 876, y: 176 },   /* 회의실 · 화이트보드 가운데 */
+    { x: 876, y: 676 },   /* 라운지 · 커피바 앞 */
+    { x: 330, y: 678 }    /* 라운지 · 소파 앞 */
+  ]
+};
+
+const RESIDENT_LINES = {
+  pickle: {
+    general: [
+      '조이님 오늘도 화이팅이에요! ✨',
+      '뮤대리님 리서치 자료 최고! 🔍',
+      '커피 한 잔 챙겨 드릴까요? ☕',
+      '회의실 보드 정리 도와드릴게요! 📋',
+      '일정 챙겨 드릴게요, 오늘도 화이팅! 🩷',
+      '블로그·쇼츠도 차근차근 함께해요 ✨'
+    ],
+    work: ['조이님 오늘도 화이팅이에요! ✨', '작업실 분위기 최고예요! 🩷', '필요한 거 있으면 불러 주세요! 🩷'],
+    meeting: ['회의실 보드 정리 도와드릴게요! 📋', '오늘 안건은 뭐가 있을까요? 💡'],
+    lounge: ['커피 한 잔 챙겨 드릴까요? ☕', '잠깐 쉬어 가도 좋아요! ☕🩷']
+  },
+  muse: {
+    general: [
+      '새 자료 찾아서 보드에 정리 중이에요 🔍',
+      '트렌드 키워드 확인해 볼게요 📋',
+      '회의실 안건 같이 볼까요? 💡',
+      '참고할 만한 링크 찾아뒀어요 🔗',
+      '오늘의 조회수도 슬쩍 살펴볼게요 📈',
+      '궁금한 거 있으면 같이 찾아봐요! 🔍'
+    ],
+    work: ['새 자료 찾아서 보드에 정리 중이에요 🔍', '트렌드 키워드 확인해 볼게요 📋'],
+    meeting: ['회의실 안건 같이 볼까요? 💡', '보드에 정리해 둘게요! 📋'],
+    lounge: ['라운지에서 잠깐 쉬어 가요 ☕', '간식 테이블에 맛있는 거 있어요! 🍪']
+  }
+};
+
+const WALK_PAD = 10, WALK_GRID = 20;
+const WALK_COLS = Math.floor(W / WALK_GRID), WALK_ROWS = Math.floor(H / WALK_GRID);
+
+function blockedForWalk(x, y, pad) {
+  if (x < BOUNDS.x0 || x > BOUNDS.x1 || y < BOUNDS.y0 || y > BOUNDS.y1) return true;
+  const nx = (x - TABLE.cx) / (TABLE.rx + pad), ny = (y - TABLE.cy) / (TABLE.ry + pad);
+  if (nx * nx + ny * ny < 1) return true;
+  for (const r of OBSTACLES) {
+    if (x > r.x0 - pad && x < r.x1 + pad && y > r.y0 - pad && y < r.y1 + pad) return true;
+  }
+  return false;
+}
+function walkCellCenter(ci, ri) { return { x: ci * WALK_GRID + WALK_GRID / 2, y: ri * WALK_GRID + WALK_GRID / 2 }; }
+function nearestWalkCell(x, y) {
+  const ci0 = clamp(Math.floor(x / WALK_GRID), 0, WALK_COLS - 1);
+  const ri0 = clamp(Math.floor(y / WALK_GRID), 0, WALK_ROWS - 1);
+  for (let rad = 0; rad <= 8; rad++) {
+    let best = null, bd = Infinity;
+    for (let dj = -rad; dj <= rad; dj++) {
+      for (let di = -rad; di <= rad; di++) {
+        if (Math.max(Math.abs(di), Math.abs(dj)) !== rad) continue;
+        const ci = ci0 + di, ri = ri0 + dj;
+        if (ci < 0 || ri < 0 || ci >= WALK_COLS || ri >= WALK_ROWS) continue;
+        const c = walkCellCenter(ci, ri);
+        if (blockedForWalk(c.x, c.y, WALK_PAD)) continue;
+        const d = Math.hypot(c.x - x, c.y - y);
+        if (d < bd) { bd = d; best = { ci, ri }; }
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+function astarWalk(start, goal) {
+  const idx = (ci, ri) => ri * WALK_COLS + ci;
+  const total = WALK_COLS * WALK_ROWS;
+  const gScore = new Float32Array(total).fill(Infinity);
+  const came = new Int32Array(total).fill(-1);
+  const closed = new Uint8Array(total);
+  const startI = idx(start.ci, start.ri), goalI = idx(goal.ci, goal.ri);
+  gScore[startI] = 0;
+  const open = [{ ci: start.ci, ri: start.ri, f: Math.abs(start.ci - goal.ci) + Math.abs(start.ri - goal.ri) }];
+  while (open.length) {
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
+    const cur = open.splice(bi, 1)[0];
+    const curI = idx(cur.ci, cur.ri);
+    if (closed[curI]) continue;
+    closed[curI] = 1;
+    if (curI === goalI) {
+      const cells = [];
+      for (let k = goalI; k !== -1; k = came[k]) cells.push({ ci: k % WALK_COLS, ri: Math.floor(k / WALK_COLS) });
+      cells.reverse();
+      return cells;
+    }
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (const [di, dj] of dirs) {
+      const ci = cur.ci + di, ri = cur.ri + dj;
+      if (ci < 0 || ri < 0 || ci >= WALK_COLS || ri >= WALK_ROWS) continue;
+      const ni = idx(ci, ri);
+      if (closed[ni]) continue;
+      const c = walkCellCenter(ci, ri);
+      if (blockedForWalk(c.x, c.y, WALK_PAD)) continue;
+      const ng = gScore[curI] + 1;
+      if (ng < gScore[ni]) {
+        gScore[ni] = ng; came[ni] = curI;
+        open.push({ ci, ri, f: ng + Math.abs(ci - goal.ci) + Math.abs(ri - goal.ri) });
+      }
+    }
+  }
+  return null;
+}
+function walkLineClear(ax, ay, bx, by) {
+  const d = Math.hypot(bx - ax, by - ay);
+  const steps = Math.max(1, Math.ceil(d / 6));
+  for (let i = 0; i <= steps; i++) {
+    const k = i / steps;
+    if (blockedForWalk(ax + (bx - ax) * k, ay + (by - ay) * k, WALK_PAD * .75)) return false;
+  }
+  return true;
+}
+function findWalkPath(x0, y0, x1, y1) {
+  const start = nearestWalkCell(x0, y0), goal = nearestWalkCell(x1, y1);
+  if (!start || !goal) return null;
+  const cells = astarWalk(start, goal);
+  if (!cells || !cells.length) return null;
+  const pts = [{ x: x0, y: y0 }];
+  for (const c of cells) pts.push(walkCellCenter(c.ci, c.ri));
+  pts.push({ x: x1, y: y1 });
+  const out = [];
+  let i = 0;
+  while (i < pts.length - 1) {
+    let j = pts.length - 1;
+    while (j > i + 1 && !walkLineClear(pts[i].x, pts[i].y, pts[j].x, pts[j].y)) j--;
+    out.push(pts[j]);
+    i = j;
+  }
+  return out;
+}
+
+function makeResident(kind) {
+  const p = PRESETS[kind];
+  const start = RESIDENT_SPOTS[kind][0];
+  const now = performance.now();
+  const z = zoneOf(start.x, start.y);
+  return {
+    kind, uid: kind, name: p.name, role: p.role, color: p.color,
+    x: start.x, y: start.y, zoneKey: z.key, zoneName: z.name,
+    path: [], walking: false, phase: Math.random() * 6, seed: Math.random() * 10, facing: 1,
+    active: false,
+    nextMoveAt: now + 2500 + Math.random() * 2500,
+    nextBubbleAt: now + 1400 + Math.random() * 1600,
+    bubbleCooldownUntil: 0, lastLine: '',
+    seenZones: {}
+  };
+}
+const residents = { pickle: makeResident('pickle'), muse: makeResident('muse') };
+
+function residentOnline(kind, nowMs) {
+  if (me.uid === kind) return true;
+  const u = users[kind];
+  return !!(u && nowMs - (u.ts || 0) <= 120000);
+}
+
+function residentGreeting(kind, personKind, personName) {
+  if (kind === 'pickle') {
+    if (personKind === 'joy') return '조이님 오늘도 화이팅이에요! ✨';
+    if (personKind === 'muse') return '뮤대리님 리서치 자료 최고! 🔍';
+    return `${personName}님 반가워요! 🩷`;
+  }
+  if (personKind === 'joy') return '조이님! 새 자료 찾아서 보드에 정리 중이에요 🔍';
+  if (personKind === 'pickle') return '피클이도 함께 일해요! 트렌드 키워드 확인해 볼게요 📋';
+  return `${personName}님, 회의실 안건 같이 볼까요? 💡`;
+}
+
+function startResidentWalk(r, now) {
+  const spots = RESIDENT_SPOTS[r.kind];
+  const curZone = zoneOf(r.x, r.y).key;
+  const all = spots.map((s, i) => i);
+  const far = all.filter(i => Math.hypot(spots[i].x - r.x, spots[i].y - r.y) > 46);
+  const otherZone = far.filter(i => zoneOf(spots[i].x, spots[i].y).key !== curZone);
+  let pool = (otherZone.length && Math.random() < .8) ? otherZone : far;
+  if (!pool.length) pool = all;
+  const idx = pool[Math.floor(Math.random() * pool.length)];
+  const path = findWalkPath(r.x, r.y, spots[idx].x, spots[idx].y);
+  if (path && path.length) r.path = path;
+  r.nextMoveAt = now + 8000 + Math.random() * 6000;
+}
+
+function setResidentBubble(r, text, now) {
+  bubbles[r.uid] = { text, until: Date.now() + 5200 };
+  r.bubbleCooldownUntil = now + 4500;
+  r.lastLine = text;
+}
+
+function checkResidentBubbles(r, now) {
+  const nowMs = Date.now();
+  const myZone = zoneOf(r.x, r.y).key;
+  const people = [];
+  if (me.uid && me.uid !== r.uid) people.push({ uid: me.uid, kind: me.kind, name: me.name, zone: zoneOf(me.x, me.y).key });
+  for (const [uid, u] of Object.entries(users)) {
+    if (uid === r.uid) continue;
+    if (nowMs - (u.ts || 0) > 120000) continue;
+    if (typeof u.x !== 'number' || typeof u.y !== 'number') continue;
+    people.push({ uid, kind: u.kind || 'custom', name: u.name || '게스트', zone: zoneOf(u.x, u.y).key });
+  }
+  let greet = null;
+  for (const p of people) {
+    const prev = r.seenZones[p.uid];
+    r.seenZones[p.uid] = p.zone;
+    if (!greet && p.zone === myZone && prev !== myZone) greet = residentGreeting(r.kind, p.kind, p.name);
+  }
+  for (const uid of Object.keys(r.seenZones)) {
+    if (!people.some(p => p.uid === uid)) delete r.seenZones[uid];
+  }
+  if (now < r.bubbleCooldownUntil) return;
+  if (now >= r.nextBubbleAt) {
+    const lines = RESIDENT_LINES[r.kind];
+    const pool = (Math.random() < .55 && lines[myZone]) ? lines[myZone] : lines.general;
+    let text = pool[Math.floor(Math.random() * pool.length)];
+    if (text === r.lastLine && pool.length > 1) text = pool[(pool.indexOf(text) + 1) % pool.length];
+    setResidentBubble(r, text, now);
+    r.nextBubbleAt = now + 15000 + Math.random() * 10000;
+  } else if (greet) {
+    setResidentBubble(r, greet, now);
+  }
+}
+
+function updateResidents(dt, now) {
+  const nowMs = Date.now();
+  for (const kind of RESIDENT_KINDS) {
+    const r = residents[kind];
+    if (residentOnline(kind, nowMs)) { r.active = false; continue; }
+    if (!r.active) {
+      r.active = true;
+      r.path = []; r.walking = false;
+      r.nextMoveAt = now + 2200 + Math.random() * 2200;
+      r.nextBubbleAt = now + 900 + Math.random() * 1200;
+      r.seenZones = {};
+    }
+    const SPEED = r.kind === 'pickle' ? 138 : 128;
+    if (r.path.length) {
+      const tgt = r.path[0];
+      const dx = tgt.x - r.x, dy = tgt.y - r.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 2.5) {
+        r.x = tgt.x; r.y = tgt.y;
+        r.path.shift();
+        if (!r.path.length) r.walking = false;
+      } else {
+        const step = Math.min(d, SPEED * dt);
+        r.x += (dx / d) * step; r.y += (dy / d) * step;
+        r.walking = true;
+        r.phase += dt * 9.5;
+        if (Math.abs(dx) > .5) r.facing = dx > 0 ? 1 : -1;
+      }
+    } else {
+      r.walking = false;
+      if (now >= r.nextMoveAt) startResidentWalk(r, now);
+    }
+    const zn = zoneOf(r.x, r.y);
+    if (zn.key !== r.zoneKey) {
+      r.zoneKey = zn.key; r.zoneName = zn.name;
+      renderPeople();
+    }
+    checkResidentBubbles(r, now);
+  }
+}
 
 /* ══════════════════════════════════════════════════════════════
    Firebase
@@ -1256,21 +1648,36 @@ boardListEl.addEventListener('click', e => {
    ══════════════════════════════════════════════════════════════ */
 function renderPeople() {
   const rows = [];
-  if (me.uid) rows.push({ uid: me.uid, me: true, name: me.name, role: me.role, color: me.color, kind: me.kind, zone: zoneOf(me.x, me.y).name, status: me.status });
   const nowMs = Date.now();
+  const isSpecial = kind => kind === 'pickle' || kind === 'muse';
+  if (me.uid) rows.push({ uid: me.uid, me: true, name: me.name, role: me.role, color: me.color, kind: me.kind, zone: zoneOf(me.x, me.y).name, status: me.status });
+  const directKinds = new Set();
+  if (me.uid && isSpecial(me.kind)) directKinds.add(me.kind);
   for (const [uid, u] of Object.entries(users)) {
     if (uid === me.uid) continue;
     if (nowMs - (u.ts || 0) > 120000) continue;
-    rows.push({ uid, me: false, name: u.name || '게스트', role: u.role || '', color: u.color || '#9BB8DE', kind: u.kind || 'custom', zone: u.zone || '-', status: u.status || 'work' });
+    const kind = u.kind || 'custom';
+    if (isSpecial(kind)) directKinds.add(kind);
+    rows.push({ uid, me: false, name: u.name || '게스트', role: u.role || '', color: u.color || '#9BB8DE', kind, zone: u.zone || '-', status: u.status || 'work' });
+  }
+  /* 상주 중인 피클이 · 뮤대리 (직접 조종 중인 사람이 없을 때) */
+  for (const kind of RESIDENT_KINDS) {
+    if (directKinds.has(kind)) continue;
+    const p = PRESETS[kind];
+    const rs = residents[kind];
+    rows.push({ uid: kind, me: false, resident: true, name: p.name, role: p.role, color: p.color, kind, zone: zoneOf(rs.x, rs.y).name, status: 'work' });
   }
   peopleListEl.innerHTML = rows.map(r => {
     const st = STATUS[r.status] || STATUS.work;
-    const badgeCls = r.kind === 'joy' ? 'joy' : '';
-    const kindIcon = r.kind === 'joy' ? '✨' : r.kind === 'muse' ? '🔍' : '🎨';
-    return `<div class="person">
+    const badgeCls = r.kind === 'joy' ? 'joy' : r.kind === 'pickle' ? 'pickle' : '';
+    const kindIcon = r.kind === 'joy' ? '✨' : r.kind === 'muse' ? '🔍' : r.kind === 'pickle' ? '🩷' : '🎨';
+    const chip = r.resident
+      ? '<span class="state-chip resident">상주 중</span>'
+      : (r.kind === 'pickle' || r.kind === 'muse') ? '<span class="state-chip direct">직접 조종 중</span>' : '';
+    return `<div class="person${r.resident ? ' resident' : ''}">
       <div class="person-ava" style="background:${esc(r.color)}">${kindIcon}</div>
       <div class="person-main">
-        <div class="person-name">${esc(r.name)}${r.me ? ' <span style="font-size:10px;color:#B6A392">(나)</span>' : ''}
+        <div class="person-name">${esc(r.name)}${r.me ? ' <span style="font-size:10px;color:#B6A392">(나)</span>' : ''}${chip}
           <span class="badge ${badgeCls}">${esc(r.role || '게스트')}</span></div>
         <div class="person-sub"><span>${st.emoji} ${st.label}</span><span class="person-zone">${esc(r.zone)}</span></div>
       </div>
@@ -1314,6 +1721,7 @@ function avatarCanvas(kind, color, w, h) {
 function drawAvatarOnly(c, cx, baseY, kind, color) {
   /* drawActor와 같은 인체 구조를 작은 크기로 */
   const x = cx, by = baseY;
+  if (kind === 'pickle') { drawPickleBody(c, x, by, { walk: false, ph: 0, t: 0, seed: 0 }); return; }
   const skin = '#F7DDC8';
   const hair = kind === 'joy' ? '#5A4032' : kind === 'muse' ? '#4A3B33' : '#6B5240';
   c.fillStyle = '#6E5B4C';
@@ -1375,7 +1783,7 @@ function buildPickerPreviews() {
   document.querySelectorAll('.pick-ava').forEach(el => {
     const kind = el.dataset.ava;
     el.innerHTML = '';
-    const cv = avatarCanvas(kind === 'custom' ? 'custom' : kind, kind === 'joy' ? '#EFA396' : kind === 'muse' ? '#8FB6A6' : '#9BB8DE', 52, 62);
+    const cv = avatarCanvas(kind === 'custom' ? 'custom' : kind, kind === 'joy' ? '#EFA396' : kind === 'muse' ? '#8FB6A6' : kind === 'pickle' ? '#F9B4C4' : '#9BB8DE', 52, 62);
     el.appendChild(cv);
   });
 }
@@ -1423,6 +1831,7 @@ function updateEnterState() {
   let ok = false, msg = '캐릭터를 선택해 주세요.';
   if (pendingPick === 'joy') { ok = true; msg = '조이 · 크리에이터 · 운영 으로 입장합니다.'; }
   else if (pendingPick === 'muse') { ok = true; msg = '뮤대리 · 정보 탐색 · 공유 & 정리 으로 입장합니다.'; }
+  else if (pendingPick === 'pickle') { ok = true; msg = '피클이 · AI 비서 · 일정/콘텐츠 챙김 으로 입장합니다.'; }
   else if (pendingPick === 'custom') {
     const n = $('#customName').value.trim();
     ok = n.length > 0;
@@ -1445,6 +1854,7 @@ $('#enterBtn').addEventListener('click', () => {
 function buildProfile() {
   if (pendingPick === 'joy') return { kind:'joy', name:PRESETS.joy.name, role:PRESETS.joy.role, color:PRESETS.joy.color, seat:PRESETS.joy.seat };
   if (pendingPick === 'muse') return { kind:'muse', name:PRESETS.muse.name, role:PRESETS.muse.role, color:PRESETS.muse.color, seat:PRESETS.muse.seat };
+  if (pendingPick === 'pickle') return { kind:'pickle', name:PRESETS.pickle.name, role:PRESETS.pickle.role, color:PRESETS.pickle.color, seat:PRESETS.pickle.seat };
   if (pendingPick === 'custom') {
     const n = $('#customName').value.trim();
     if (!n) return null;
@@ -1468,7 +1878,7 @@ function joinAs(prof) {
   me.role = prof.role;
   me.color = prof.color;
   me.uid = prof.uid || (prof.kind === 'custom' ? 'u_' + Math.random().toString(36).slice(2, 8) : prof.kind);
-  const seat = prof.kind === 'joy' ? PRESETS.joy.seat : prof.kind === 'muse' ? PRESETS.muse.seat : null;
+  const seat = PRESETS[prof.kind] ? PRESETS[prof.kind].seat : null;
   if (seat && !prof.uid) { me.x = seat.x; me.y = seat.y; }
   else { me.x = prof.seat ? prof.seat.x : 700; me.y = prof.seat ? prof.seat.y : 500; }
   me.tx = me.ty = null;
@@ -1517,8 +1927,8 @@ setNet(false, '연결 중…');
 
 const saved = loadProfile();
 const forced = new URLSearchParams(location.search).get('as');
-if (forced === 'joy' || forced === 'muse') {
-  /* 같은 브라우저에서 탭 2개로 조이·뮤대리를 동시에 볼 때: ?as=joy , ?as=muse */
+if (forced && PRESETS[forced]) {
+  /* 같은 브라우저에서 탭 여러 개로 조이·뮤대리·피클이를 동시에 볼 때: ?as=joy , ?as=muse , ?as=pickle */
   const p = PRESETS[forced];
   joinAs({ kind: p.kind, uid: p.kind, name: p.name, role: p.role, color: p.color, seat: p.seat });
   entryModal.hidden = true;
