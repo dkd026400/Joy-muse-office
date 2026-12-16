@@ -2124,6 +2124,10 @@ function seenTs() {
 }
 function updateArchiveDot() {
   const panelOn = archPanelEl.classList.contains('on');
+  /* 자료함을 보고 있는 동안에 들어온 새 자료는 이미 본 것으로 기록 */
+  if (panelOn) {
+    try { localStorage.setItem(SEEN_KEY, String(maxArchiveTs())); } catch (err) {}
+  }
   archDotEl.hidden = panelOn || maxArchiveTs() <= seenTs();
 }
 function markArchiveSeen() {
