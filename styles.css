@@ -234,7 +234,7 @@ body{
 .pick-ava canvas{width:100%;height:100%;display:block}
 .pick-name{font-size:13px;font-weight:700}
 .pick-name em{font-style:normal;color:var(--ink-soft);font-weight:600;font-size:10.5px}
-.pick-role{font-size:10.5px;font-weight:600;color:#4B7E68;background:rgba(156,195,176,.18);border-radius:999px;padding:2px 8px;margin-top:2px;line-height:1.35;text-align:center;max-width:100%}
+.pick-role{font-size:10.5px;font-weight:600;color:#4B7E68;background:rgba(156,195,176,.18);border-radius:999px;padding:2px 8px;margin-top:2px;line-height:1.35;text-align:center;max-width:100%;word-break:keep-all}
 .pick[data-kind="joy"] .pick-role{color:#B85F53;background:rgba(242,167,160,.2)}
 .pick[data-kind="pickle"] .pick-role{color:#B85F7A;background:rgba(249,180,196,.28)}
 .pick[data-kind="custom"] .pick-role{color:#8A6C2F;background:rgba(245,217,139,.3)}

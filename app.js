@@ -1173,7 +1173,7 @@ if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(wrapEl);
 /* ══════════════════════════════════════════════════════════════
    상주 모드 (피클이 · 뮤대리) — 직접 접속자가 없을 때 알아서 돌아다님
    ══════════════════════════════════════════════════════════════ */
-const RESIDENT_KINDS = ['pickle', 'muse'];
+const RESIDENT_KINDS = ['muse', 'pickle'];
 
 /* 상주 캐릭터가 자주 들르는 자리 (가구와 겹치지 않는 빈 공간) */
 const RESIDENT_SPOTS = {
