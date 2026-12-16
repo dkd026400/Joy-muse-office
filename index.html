@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>조이 &amp; 뮤대리 오피스</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="styles.css?v=13">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>">
 </head>
 <body>
@@ -46,8 +46,9 @@
     <aside class="side">
       <nav class="tabs" role="tablist">
         <button class="tab on" data-panel="chat" role="tab">💬 채팅</button>
-        <button class="tab" data-panel="board" role="tab">📋 회의실 보드</button>
-        <button class="tab" data-panel="people" role="tab">👥 접속자</button>
+        <button class="tab" data-panel="board" role="tab"><span>📋 보드</span></button>
+        <button class="tab has-dot" data-panel="archive" role="tab"><span>📁 자료함</span><i class="tab-dot" id="archiveDot" hidden></i></button>
+        <button class="tab" data-panel="people" role="tab"><span>👥 접속자</span></button>
       </nav>
 
       <!-- 채팅 -->
@@ -77,6 +78,34 @@
         </div>
       </section>
 
+      <!-- 자료함 -->
+      <section class="panel" id="panel-archive">
+        <div class="arch-top">
+          <span class="arch-count" id="archCount">자료 0개</span>
+          <button class="arch-new-btn" id="archNewBtn" type="button" aria-expanded="false">➕ 자료 올리기</button>
+        </div>
+
+        <form class="arch-form" id="archForm" autocomplete="off" hidden>
+          <input id="archTitle" type="text" maxlength="120" placeholder="제목 (예: 고향사랑기부제 10만 vs 20만)" aria-label="자료 제목">
+          <textarea id="archBody" rows="4" placeholder="본문을 붙여 넣으면 여기에 쌓여요. 여러 줄 그대로 저장돼요." aria-label="자료 본문"></textarea>
+          <div class="arch-img-row">
+            <label class="file-btn" for="archFiles">🖼️ 이미지 첨부</label>
+            <input id="archFiles" type="file" accept="image/*" multiple hidden>
+            <input id="archImgUrl" type="url" placeholder="이미지 URL https://… 또는 shared/…" aria-label="이미지 URL">
+            <button class="url-add-btn" id="archUrlAdd" type="button" aria-label="이미지 URL 추가">+</button>
+          </div>
+          <div class="arch-thumbs" id="archThumbs"></div>
+          <div class="arch-submit-row">
+            <button class="arch-submit" id="archSubmit" type="submit">자료 올리기</button>
+          </div>
+          <p class="arch-hint">첨부 이미지는 최대 1200px로 줄여 저장돼요 · 용량 걱정 없이 조이·뮤대리·피클이가 함께 봐요</p>
+        </form>
+
+        <div class="archive-list" id="archiveList">
+          <p class="empty">아직 자료가 없어요. 위의 <b>➕ 자료 올리기</b>로 본문과 이미지를 올려 보세요. 📁</p>
+        </div>
+      </section>
+
       <!-- 접속자 -->
       <section class="panel" id="panel-people">
         <div class="people-list" id="peopleList"></div>
@@ -84,6 +113,23 @@
       </section>
     </aside>
   </main>
+</div>
+
+<!-- 자료함 이미지 크게 보기 -->
+<div class="lightbox" id="lightbox" hidden>
+  <div class="lb-top">
+    <span class="lb-counter" id="lbCounter">1 / 1</span>
+    <div class="lb-tools">
+      <button class="lb-btn" id="lbDl" type="button">⬇️ 저장</button>
+      <button class="lb-btn lb-x" id="lbClose" type="button" aria-label="닫기">×</button>
+    </div>
+  </div>
+  <button class="lb-nav lb-prev" id="lbPrev" type="button" aria-label="이전 이미지">‹</button>
+  <figure class="lb-stage">
+    <img id="lbImg" alt="자료 이미지 크게 보기">
+    <figcaption id="lbCaption"></figcaption>
+  </figure>
+  <button class="lb-nav lb-next" id="lbNext" type="button" aria-label="다음 이미지">›</button>
 </div>
 
 <!-- 입장 / 캐릭터 선택 -->
@@ -131,6 +177,6 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

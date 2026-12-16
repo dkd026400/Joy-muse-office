@@ -82,6 +82,28 @@ const zoneNameEl = $('#zoneName');
 const zoneIconEl = $('#zoneIcon');
 const entryModal = $('#entryModal');
 const hintEl = $('#hint');
+/* 자료함 */
+const archiveListEl = $('#archiveList');
+const archPanelEl = $('#panel-archive');
+const archFormEl = $('#archForm');
+const archTitleEl = $('#archTitle');
+const archBodyEl = $('#archBody');
+const archFilesEl = $('#archFiles');
+const archImgUrlEl = $('#archImgUrl');
+const archUrlAddEl = $('#archUrlAdd');
+const archThumbsEl = $('#archThumbs');
+const archNewBtn = $('#archNewBtn');
+const archCountEl = $('#archCount');
+const archDotEl = $('#archiveDot');
+const archSubmitEl = $('#archSubmit');
+/* 이미지 크게 보기 */
+const lbEl = $('#lightbox');
+const lbImgEl = $('#lbImg');
+const lbCounterEl = $('#lbCounter');
+const lbCaptionEl = $('#lbCaption');
+const lbPrevEl = $('#lbPrev');
+const lbNextEl = $('#lbNext');
+const lbDlEl = $('#lbDl');
 
 /* ── 상태 ──────────────────────────────────────────────────── */
 let scale = 1, offX = 0, offY = 0, dpr = 1, bgDirty = true;
@@ -100,6 +122,11 @@ const bubbles = {};
 let messages = [];
 let board = {};
 let boardCat = 'task';
+let archive = {};            /* /archive — { title, body, images:[{name,url}], by, uid, color, ts } */
+let archOpen = false;
+let pendingImages = [];      /* 올리기 전에 모아 둔 이미지 [{name,url}] */
+const archExpanded = new Set();   /* 펼쳐 둔 카드 key */
+const lightbox = { list: [], index: 0, title: '' };
 let lastPush = 0;
 let pendingPick = null;
 let pendingColor = PALETTE[1];
@@ -1187,6 +1214,7 @@ canvas.addEventListener('pointerdown', e => {
   hideHint();
 });
 window.addEventListener('keydown', e => {
+  if (!lbEl.hidden) return;   /* 이미지 크게 보기 중에는 캐릭터가 움직이지 않게 */
   const tag = (document.activeElement || {}).tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','a','d','w','s','A','D','W','S'].includes(e.key)) {
@@ -1539,6 +1567,11 @@ function initFirebase() {
       renderBoard();
       bgDirty = true;
     });
+    db.ref('archive').on('value', snap => {
+      archive = snap.val() || {};
+      renderArchive();
+      updateArchiveDot();
+    });
     db.ref('users').on('value', snap => {
       users = snap.val() || {};
       renderPeople();
@@ -1698,6 +1731,407 @@ boardListEl.addEventListener('click', e => {
 });
 
 /* ══════════════════════════════════════════════════════════════
+   UI: 자료함 — 본문 · 이미지 공유
+   /archive/{key} = { title, body, images:[{name,url}], by, uid, color, ts }
+   url 은 https://… · data:image/… · shared/…(상대 경로) 모두 허용
+   ══════════════════════════════════════════════════════════════ */
+const MAX_IMG_DIM = 1200;          /* 첨부 이미지는 긴 변 1200px까지 줄여 저장 */
+const MAX_DATAURL = 950000;        /* 이미지 한 장의 Data URL 상한 (약 950KB) */
+const SEEN_KEY = 'office.archive.seen.v1';
+
+function imgSrc(url) {
+  const u = String(url || '').trim();
+  if (!u) return '';
+  if (/^(https?:\/\/|data:image\/)/i.test(u)) return u;
+  return u.replace(/^\.\//, '').replace(/^\/+/, '');
+}
+
+function normImages(v) {
+  if (!v) return [];
+  const arr = Array.isArray(v) ? v : Object.values(v);
+  return arr.filter(Boolean).map(x =>
+    typeof x === 'string' ? { name: '', url: x } : { name: x.name || '', url: x.url || '' }
+  ).filter(im => !!im.url);
+}
+
+/* 뱃지 글자색: 배경이 밝으면 진한 글자 */
+function readableInk(hex) {
+  const h = String(hex || '').replace('#', '');
+  if (h.length !== 6) return '#3B2E26';
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.68 ? '#4A382C' : '#FFFFFF';
+}
+
+function authorOf(it) {
+  const preset = PRESETS[it.uid] || null;
+  const name = String(it.by || (preset && preset.name) || '게스트').trim();
+  const color = String(it.color || (preset && preset.color) || '#9BB8DE');
+  return { name, color };
+}
+
+function archiveItems() {
+  return Object.entries(archive || {})
+    .map(([key, v]) => ({ key, ...(v || {}) }))
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+}
+
+function renderArchive() {
+  const items = archiveItems();
+  archCountEl.textContent = '자료 ' + items.length + '개';
+  if (!items.length) {
+    archiveListEl.innerHTML = '<p class="empty">아직 자료가 없어요. 위의 <b>➕ 자료 올리기</b>로 본문과 이미지를 올려 보세요. 📁</p>';
+    return;
+  }
+  archiveListEl.innerHTML = items.map(it => {
+    const { name, color } = authorOf(it);
+    const bodyTxt = String(it.body || '');
+    const title = String(it.title || '');
+    const images = normImages(it.images);
+    const isLong = bodyTxt.length > 200 || bodyTxt.split('\n').length > 5;
+    const open = archExpanded.has(it.key);
+    return `<div class="arch-card" data-key="${esc(it.key)}" style="border-left-color:${esc(color)}">
+      <div class="arch-head">
+        <span class="arch-badge" style="background:${esc(color)};color:${readableInk(color)}">${esc(name)}</span>
+        <span class="arch-time">${timeStr(it.ts)} · ${relTime(it.ts)}</span>
+        <button class="arch-del" data-act="del" aria-label="삭제">×</button>
+      </div>
+      ${title ? `<div class="arch-title">${esc(title)}</div>` : ''}
+      ${bodyTxt ? `<div class="arch-body${isLong && !open ? ' clipped' : ''}">${esc(bodyTxt)}</div>` : ''}
+      ${isLong ? `<button class="arch-more" data-act="toggle-body">${open ? '접기 ▲' : '본문 더 보기 ▼'}</button>` : ''}
+      ${bodyTxt ? `<div class="arch-tools"><button class="arch-btn" data-act="copy">📋 본문 복사</button></div>` : ''}
+      ${images.length ? `<div class="arch-gallery">${images.map((im, i) =>
+        `<div class="arch-thumb">
+          <button class="thumb-zoom" data-act="zoom" data-idx="${i}" aria-label="이미지 크게 보기"><img src="${esc(imgSrc(im.url))}" alt="${esc(im.name || '')}" loading="lazy"></button>
+          <button class="thumb-save" data-act="save" data-idx="${i}" aria-label="이미지 저장" title="저장">⬇️</button>
+        </div>`).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+archiveListEl.addEventListener('click', e => {
+  const card = e.target.closest('.arch-card');
+  const btn = e.target.closest('[data-act]');
+  if (!card || !btn) return;
+  const key = card.dataset.key;
+  const it = archive[key] || {};
+  const idx = Number(btn.dataset.idx || 0);
+  const act = btn.dataset.act;
+  if (act === 'del') {
+    if (!db) return;
+    db.ref('archive/' + key).remove();
+  } else if (act === 'toggle-body') {
+    if (archExpanded.has(key)) archExpanded.delete(key); else archExpanded.add(key);
+    renderArchive();
+  } else if (act === 'copy') {
+    copyText(String(it.body || it.title || ''), btn);
+  } else if (act === 'zoom') {
+    openLightbox(key, idx);
+  } else if (act === 'save') {
+    const im = normImages(it.images)[idx];
+    if (im) saveImage(im.url, im.name);
+  }
+});
+
+/* ── 클립보드 복사 ─────────────────────────── */
+async function writeClipboard(text) {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (err) { /* 아래 대체 방법으로 */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (err) { return false; }
+}
+
+async function copyText(text, btn) {
+  const ok = await writeClipboard(text);
+  if (!btn) return;
+  if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+  btn.textContent = ok ? '복사됨!' : '복사 실패';
+  btn.classList.toggle('ok', ok);
+  clearTimeout(btn._t);
+  btn._t = setTimeout(() => {
+    btn.textContent = btn.dataset.label;
+    btn.classList.remove('ok');
+  }, 1600);
+}
+
+/* ── 이미지 저장 ──────────────────────────── */
+function fileNameFor(name, url) {
+  const src = imgSrc(url);
+  const raw = String(name || '').trim();
+  const m = src.match(/\.(png|jpe?g|webp|gif|avif|svg)(?:\?|#|$)/i);
+  let ext = m ? m[1].toLowerCase() : 'jpg';
+  if (!m) {
+    const d = src.match(/^data:image\/([a-z0-9.+-]+)/i);
+    if (d) ext = d[1].toLowerCase().replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+  }
+  let base = raw.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\\/:*?"<>|]+/g, '_').trim();
+  if (!base) base = '자료이미지';
+  return base + '-' + new Date().toISOString().slice(0, 10) + '.' + ext;
+}
+
+async function saveImage(url, name) {
+  const src = imgSrc(url);
+  if (!src) return;
+  const fname = fileNameFor(name, url);
+  try {
+    const res = await fetch(src);
+    if (!res.ok) throw new Error('fetch ' + res.status);
+    const blob = await res.blob();
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = href; a.download = fname; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 6000);
+  } catch (err) {
+    /* fetch가 막히면(다른 사이트 이미지) 새 창으로 열어 저장 */
+    const a = document.createElement('a');
+    a.href = src; a.download = fname;
+    a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+}
+
+/* ── 라이트박스 (큰 화면 · 좌우 넘김) ─────── */
+function openLightbox(key, idx) {
+  const it = archive[key] || {};
+  const imgs = normImages(it.images);
+  if (!imgs.length) return;
+  lightbox.list = imgs;
+  lightbox.index = Math.max(0, Math.min(idx, imgs.length - 1));
+  lightbox.title = String(it.title || '');
+  lbEl.hidden = false;
+  drawLightbox();
+}
+
+function drawLightbox() {
+  const im = lightbox.list[lightbox.index];
+  if (!im) return;
+  lbImgEl.src = imgSrc(im.url);
+  lbImgEl.alt = im.name || '자료 이미지';
+  lbCounterEl.textContent = (lightbox.index + 1) + ' / ' + lightbox.list.length;
+  lbCaptionEl.textContent = [lightbox.title, im.name].filter(Boolean).join(' · ');
+  lbPrevEl.disabled = lightbox.index <= 0;
+  lbNextEl.disabled = lightbox.index >= lightbox.list.length - 1;
+}
+
+function stepLightbox(d) {
+  const next = lightbox.index + d;
+  if (next < 0 || next >= lightbox.list.length) return;
+  lightbox.index = next;
+  drawLightbox();
+}
+
+function closeLightbox() {
+  lbEl.hidden = true;
+  lbImgEl.removeAttribute('src');
+}
+
+lbPrevEl.addEventListener('click', () => stepLightbox(-1));
+lbNextEl.addEventListener('click', () => stepLightbox(1));
+$('#lbClose').addEventListener('click', closeLightbox);
+lbDlEl.addEventListener('click', () => {
+  const im = lightbox.list[lightbox.index];
+  if (im) saveImage(im.url, im.name);
+});
+lbEl.addEventListener('click', e => { if (e.target === lbEl) closeLightbox(); });
+window.addEventListener('keydown', e => {
+  if (lbEl.hidden) return;
+  if (e.key === 'Escape') { closeLightbox(); e.preventDefault(); }
+  else if (e.key === 'ArrowLeft') { stepLightbox(-1); e.preventDefault(); }
+  else if (e.key === 'ArrowRight') { stepLightbox(1); e.preventDefault(); }
+});
+
+/* ── 올리기 폼 ────────────────────────────── */
+function setArchOpen(open) {
+  archOpen = open;
+  archFormEl.hidden = !open;
+  archNewBtn.setAttribute('aria-expanded', String(open));
+  archNewBtn.textContent = open ? '✖ 닫기' : '➕ 자료 올리기';
+  if (open) archTitleEl.focus();
+}
+archNewBtn.addEventListener('click', () => setArchOpen(!archOpen));
+
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('이미지 형식을 읽을 수 없어요'));
+      img.src = fr.result;
+    };
+    fr.onerror = () => reject(new Error('파일을 읽을 수 없어요'));
+    fr.readAsDataURL(file);
+  });
+}
+
+/* 첨부 이미지 → 긴 변 1200px · WebP(미지원 시 JPEG) 압축 Data URL */
+async function compressImageFile(file) {
+  const img = await loadImageFile(file);
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  const ratio = Math.min(1, MAX_IMG_DIM / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * ratio));
+  const h = Math.max(1, Math.round(srcH * ratio));
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#FFFFFF';
+  c.fillRect(0, 0, w, h);
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(img, 0, 0, w, h);
+  let type = 'image/webp';
+  let url = '';
+  try { url = cv.toDataURL(type, 0.85); } catch (err) { url = ''; }
+  if (!/^data:image\/webp/.test(url)) { type = 'image/jpeg'; url = cv.toDataURL(type, 0.82); }
+  let q = type === 'image/webp' ? 0.85 : 0.82;
+  while (url.length > MAX_DATAURL && q > 0.4) {
+    q = Math.round((q - 0.1) * 100) / 100;
+    url = cv.toDataURL(type, q);
+  }
+  return url;
+}
+
+function renderPending() {
+  archThumbsEl.innerHTML = pendingImages.map((im, i) =>
+    `<div class="compose-thumb"><img src="${esc(imgSrc(im.url))}" alt=""><button type="button" data-rm="${i}" aria-label="이미지 빼기">×</button></div>`
+  ).join('');
+}
+
+archThumbsEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-rm]');
+  if (!b) return;
+  pendingImages.splice(Number(b.dataset.rm), 1);
+  renderPending();
+});
+
+let converting = 0;
+archFilesEl.addEventListener('change', async () => {
+  const files = Array.from(archFilesEl.files || []);
+  archFilesEl.value = '';
+  const picked = files.filter(f => /^image\//.test(f.type));
+  if (!picked.length) return;
+  converting += picked.length;
+  archSubmitEl.disabled = true;
+  archSubmitEl.textContent = '이미지 넣는 중… (' + picked.length + ')';
+  for (const f of picked) {
+    try {
+      const url = await compressImageFile(f);
+      pendingImages.push({ name: f.name || '', url });
+      renderPending();
+    } catch (err) {
+      console.warn('[archive] 이미지 변환 실패', f.name, err);
+    }
+    converting = Math.max(0, converting - 1);
+    if (converting === 0) {
+      archSubmitEl.disabled = false;
+      archSubmitEl.textContent = '자료 올리기';
+    }
+  }
+});
+
+function usableImgUrl(u) {
+  if (!u) return false;
+  if (/^(https?:\/\/|data:image\/)/i.test(u)) return true;
+  return /^(\.{0,2}\/)?[\w\uAC00-\uD7A3 ./%_-]+\.(png|jpe?g|webp|gif|avif|svg)(\?[^\s]*)?$/i.test(u);
+}
+
+archUrlAddEl.addEventListener('click', () => {
+  const raw = archImgUrlEl.value.trim();
+  if (!raw) { archImgUrlEl.focus(); return; }
+  if (!usableImgUrl(raw)) {
+    archImgUrlEl.value = '';
+    archImgUrlEl.placeholder = '주소 확인: https://… 또는 shared/파일.png';
+    archImgUrlEl.focus();
+    return;
+  }
+  pendingImages.push({ name: raw.split('/').pop().split('?')[0], url: raw });
+  archImgUrlEl.value = '';
+  archImgUrlEl.placeholder = '이미지 URL https://… 또는 shared/…';
+  renderPending();
+});
+archImgUrlEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); archUrlAddEl.click(); }
+});
+
+archFormEl.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (converting > 0) return;
+  if (!db || !me.uid) { setNet(false, '연결을 기다리는 중…'); return; }
+  const body = archBodyEl.value.replace(/\s+$/, '');
+  let title = archTitleEl.value.trim();
+  const images = pendingImages.map(im => ({ name: im.name || '', url: im.url }));
+  if (!title && !body && !images.length) { archTitleEl.focus(); return; }
+  if (!title) {
+    const line = (body.split('\n').find(l => l.trim()) || '무제 자료').trim();
+    title = line.length > 60 ? line.slice(0, 60) + '…' : line;
+  }
+  const payload = {
+    title, body, images,
+    by: me.name, uid: me.uid, color: me.color, ts: Date.now()
+  };
+  const size = JSON.stringify(payload).length;
+  if (size > 7000000) {
+    archSubmitEl.textContent = '이미지가 너무 커요 · 몇 장만 골라 주세요';
+    setTimeout(() => { archSubmitEl.textContent = '자료 올리기'; }, 2600);
+    return;
+  }
+  archSubmitEl.disabled = true;
+  archSubmitEl.textContent = '올리는 중…';
+  try {
+    await db.ref('archive').push(payload);
+    archTitleEl.value = '';
+    archBodyEl.value = '';
+    archImgUrlEl.value = '';
+    pendingImages = [];
+    renderPending();
+    setArchOpen(false);
+  } catch (err) {
+    console.error('[archive] 저장 실패', err);
+    archSubmitEl.textContent = '저장 실패 · 잠시 뒤 다시';
+    setTimeout(() => { archSubmitEl.textContent = '자료 올리기'; }, 2600);
+  } finally {
+    archSubmitEl.disabled = false;
+    if (archSubmitEl.textContent === '올리는 중…') archSubmitEl.textContent = '자료 올리기';
+  }
+});
+
+/* ── 새 자료 알림 점 ──────────────────────── */
+function maxArchiveTs() {
+  let m = 0;
+  for (const v of Object.values(archive || {})) m = Math.max(m, (v && v.ts) || 0);
+  return m;
+}
+function seenTs() {
+  const n = Number(localStorage.getItem(SEEN_KEY) || 0);
+  return isFinite(n) ? n : 0;
+}
+function updateArchiveDot() {
+  const panelOn = archPanelEl.classList.contains('on');
+  archDotEl.hidden = panelOn || maxArchiveTs() <= seenTs();
+}
+function markArchiveSeen() {
+  try { localStorage.setItem(SEEN_KEY, String(maxArchiveTs())); } catch (err) {}
+  archDotEl.hidden = true;
+}
+
+/* ══════════════════════════════════════════════════════════════
    UI: 접속자
    ══════════════════════════════════════════════════════════════ */
 function renderPeople() {
@@ -1744,6 +2178,8 @@ document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t === tab));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'panel-' + tab.dataset.panel));
+    if (tab.dataset.panel === 'archive') markArchiveSeen();
+    else updateArchiveDot();
   });
 });
 
