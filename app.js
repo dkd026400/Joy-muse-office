@@ -1454,7 +1454,13 @@ requestAnimationFrame(frame);
 setNet(false, '연결 중…');
 
 const saved = loadProfile();
-if (saved && saved.kind) {
+const forced = new URLSearchParams(location.search).get('as');
+if (forced === 'joy' || forced === 'muse') {
+  /* 같은 브라우저에서 탭 2개로 조이·뮤대리를 동시에 볼 때: ?as=joy , ?as=muse */
+  const p = PRESETS[forced];
+  joinAs({ kind: p.kind, uid: p.kind, name: p.name, role: p.role, color: p.color, seat: p.seat });
+  entryModal.hidden = true;
+} else if (saved && saved.kind) {
   if (!saved.uid) {
     saved.uid = saved.kind === 'custom' ? 'u_' + Math.random().toString(36).slice(2, 8) : saved.kind;
     saveProfile(saved);
