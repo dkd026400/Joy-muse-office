@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf1e2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>조이 &amp; 뮤대리 오피스</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>">
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">🏢</span>
+      <span class="brand-txt">
+        <strong>조이 &amp; 뮤대리 오피스</strong>
+        <em id="netState" class="net off">연결 중…</em>
+      </span>
+    </div>
+
+    <div class="topbar-right">
+      <label class="status-pick">
+        <span>내 상태</span>
+        <select id="statusSelect" aria-label="내 상태 변경">
+          <option value="work">💻 업무 중</option>
+          <option value="meeting">💬 회의 중</option>
+          <option value="coffee">☕ 커피 타임</option>
+          <option value="away">🌙 자리 비움</option>
+        </select>
+      </label>
+      <button id="switchBtn" class="ghost-btn" type="button" title="캐릭터 전환">캐릭터 전환</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="scene" aria-label="2D 가상 오피스 화면"></canvas>
+      <div class="zone-chip"><span id="zoneIcon">🪑</span><b id="zoneName">작업실</b></div>
+      <div class="hint" id="hint">캔버스를 누르면 그 자리로 걸어가요 · 방향키 / WASD</div>
+    </div>
+
+    <aside class="side">
+      <nav class="tabs" role="tablist">
+        <button class="tab on" data-panel="chat" role="tab">💬 채팅</button>
+        <button class="tab" data-panel="board" role="tab">📋 회의실 보드</button>
+        <button class="tab" data-panel="people" role="tab">👥 접속자</button>
+      </nav>
+
+      <!-- 채팅 -->
+      <section class="panel on" id="panel-chat">
+        <div class="chat-list" id="chatList">
+          <p class="empty">아직 대화가 없어요. 먼저 인사를 건네 볼까요? 🌿</p>
+        </div>
+        <form class="chat-form" id="chatForm" autocomplete="off">
+          <input id="chatInput" type="text" maxlength="200" placeholder="메시지를 입력하고 Enter" aria-label="메시지 입력">
+          <button type="submit" class="send-btn" aria-label="보내기">보내기</button>
+        </form>
+      </section>
+
+      <!-- 회의실 보드 -->
+      <section class="panel" id="panel-board">
+        <div class="seg" id="boardSeg">
+          <button class="seg-btn on" data-cat="task">📋 안건 · 할 일</button>
+          <button class="seg-btn" data-cat="link">🔗 공유 자료</button>
+        </div>
+        <form class="board-form" id="boardForm" autocomplete="off">
+          <input id="boardText" type="text" maxlength="140" placeholder="안건이나 할 일을 적어 주세요" aria-label="보드 내용">
+          <input id="boardUrl" class="hidden" type="url" placeholder="링크 주소 https://…" aria-label="링크 주소">
+          <button type="submit" class="add-btn" aria-label="추가">추가</button>
+        </form>
+        <div class="board-list" id="boardList">
+          <p class="empty">비어 있어요. 회의 안건이나 뮤대리가 찾은 자료를 붙여 보세요.</p>
+        </div>
+      </section>
+
+      <!-- 접속자 -->
+      <section class="panel" id="panel-people">
+        <div class="people-list" id="peopleList"></div>
+        <p class="mini-note">접속을 끊으면 <code>onDisconnect()</code>로 자동으로 사라져요.</p>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<!-- 입장 / 캐릭터 선택 -->
+<div class="modal" id="entryModal" hidden>
+  <div class="modal-card">
+    <h1>누구로 입장할까요?</h1>
+    <p class="modal-sub">조이와 뮤대리는 같은 오피스를 실시간으로 함께 써요.<br>다른 기기에서 다른 캐릭터로 들어오면 서로 보여요.</p>
+
+    <div class="picker" id="picker">
+      <button class="pick" data-kind="joy" type="button">
+        <span class="pick-ava" data-ava="joy"></span>
+        <span class="pick-name">조이 <em>(Joy)</em></span>
+        <span class="pick-role">✨ 크리에이터 · 운영</span>
+        <span class="pick-desc">블로그 · 쇼츠 운영</span>
+      </button>
+      <button class="pick" data-kind="muse" type="button">
+        <span class="pick-ava" data-ava="muse"></span>
+        <span class="pick-name">뮤대리 <em>(Muse)</em></span>
+        <span class="pick-role">🔍 정보 탐색 · 공유 &amp; 정리</span>
+        <span class="pick-desc">리서치 · 자료 정리</span>
+      </button>
+      <button class="pick" data-kind="custom" type="button">
+        <span class="pick-ava" data-ava="custom"></span>
+        <span class="pick-name">직접 입력</span>
+        <span class="pick-role">🎨 나만의 캐릭터</span>
+        <span class="pick-desc">이름 · 색상 선택</span>
+      </button>
+    </div>
+
+    <div class="custom-row hidden" id="customRow">
+      <input id="customName" type="text" maxlength="12" placeholder="이름 (예: 또또)" aria-label="캐릭터 이름">
+      <div class="swatches" id="swatches"></div>
+    </div>
+
+    <button id="enterBtn" class="primary-btn" type="button" disabled>입장하기</button>
+    <p class="modal-foot" id="modalFoot">캐릭터를 선택해 주세요.</p>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
