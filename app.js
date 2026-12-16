@@ -51,6 +51,16 @@ const PALETTE = ['#EFA396','#8FB6A6','#9BB8DE','#E0B76A','#C3A2D6','#7FBFC4'];
 
 const FONT = `'Pretendard','Apple SD Gothic Neo','Noto Sans KR',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif`;
 
+/* ── 캐릭터 표시 크기 ─────────────────────────────────────────
+   CHAR_SCALE : 캐릭터 몸 전체(그림자·디테일 포함)를 발끝 기준으로 확대
+   TAG_TOP    : 발끝에서 이름표 아래(머리 위)까지 거리
+   uiBoost()  : 화면이 좁아 축소 렌더될 때 이름표·말풍선 글씨를 보정 */
+const CHAR_SCALE = 1.5;
+const TAG_TOP = 74 * CHAR_SCALE;
+const TAG_H = 36;
+const TAG_GAP = 8;
+function uiBoost() { return clamp(1 / (scale * 1.4), 1, 1.75); }
+
 /* ── DOM ───────────────────────────────────────────────────── */
 const $ = s => document.querySelector(s);
 const canvas = $('#scene');
@@ -686,6 +696,12 @@ function drawActor(c, o) {
   const hair = kind === 'joy' ? '#5A4032' : kind === 'muse' ? '#4A3B33' : '#6B5240';
   const trouser = '#6E5B4C';
 
+  /* 발끝(y)을 기준으로 몸 전체를 확대 */
+  c.save();
+  c.translate(x, y);
+  c.scale(CHAR_SCALE, CHAR_SCALE);
+  c.translate(-x, -y);
+
   /* 그림자 */
   c.save();
   c.globalAlpha = .18; c.fillStyle = '#5B4636';
@@ -805,9 +821,10 @@ function drawActor(c, o) {
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(o.statusEmoji, x + 19, hy - 12);
   }
+  c.restore();
 
   /* 이름표 */
-  drawNameTag(c, x, by - 74 + (o.tagShift || 0), o);
+  drawNameTag(c, x, by - TAG_TOP + (o.tagShift || 0), o);
 }
 
 /* ── 피클이: 연분홍 ㅊ 모양 몸체 ──────────────────────────── */
@@ -892,6 +909,12 @@ function drawPickleActor(c, o) {
   const ph = o.phase || 0;
   const bob = walk ? Math.abs(Math.sin(ph)) * 2.2 - 1.1 : Math.sin(t * 1.7 + (o.seed || 0)) * 0.9;
   const by = y + bob;
+
+  /* 발끝(y)을 기준으로 몸 전체를 확대 */
+  c.save();
+  c.translate(x, y);
+  c.scale(CHAR_SCALE, CHAR_SCALE);
+  c.translate(-x, -y);
   c.save();
   c.globalAlpha = .18; c.fillStyle = '#5B4636';
   c.beginPath(); c.ellipse(x, y + 1, 16, 5.5, 0, 0, Math.PI * 2); c.fill();
@@ -902,72 +925,85 @@ function drawPickleActor(c, o) {
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(o.statusEmoji, x + 27, by - 58);
   }
-  drawNameTag(c, x, by - 74 + (o.tagShift || 0), o);
+  c.restore();
+
+  drawNameTag(c, x, by - TAG_TOP + (o.tagShift || 0), o);
 }
 
-function drawNameTag(c, x, topY, o) {
-  const tagH = 33;
-  const y = topY - tagH;
-  c.font = `700 12.5px ${FONT}`;
-  const nameW = c.measureText(o.name).width;
-  c.font = `600 9.5px ${FONT}`;
-  const roleW = c.measureText(o.role || '').width;
-  const w = Math.max(nameW, roleW) + 22;
-  const tx = x - w / 2;
+function drawNameTag(c, x, bottomY, o) {
+  const k = uiBoost();
+  const tagH = TAG_H * k;
+  const padX = 13 * k;
+  const nameFont = 14 * k, roleFont = 10 * k;
+  const maxTextW = 138 * k;
   const isMe = o.isMe;
 
+  c.font = `700 ${nameFont}px ${FONT}`;
+  const nameTxt = fitText(c, o.name || '', maxTextW);
+  const nameW = c.measureText(nameTxt).width;
+  c.font = `600 ${roleFont}px ${FONT}`;
+  const roleTxt = fitText(c, o.role || '', maxTextW);
+  const roleW = c.measureText(roleTxt).width;
+
+  const w = Math.max(nameW, roleW, 44 * k) + padX * 2;
+  const tx = clamp(x - w / 2, 6, W - w - 6);
+  const y = bottomY - tagH;
+
   c.save();
-  c.shadowColor = 'rgba(120,96,70,.22)'; c.shadowBlur = 8; c.shadowOffsetY = 2.5;
-  fillRR(c, tx, y, w, tagH, 9, isMe ? 'rgba(255,253,248,.98)' : 'rgba(255,255,255,.96)',
-    isMe ? P.pinkDeep : 'rgba(216,196,172,.95)', isMe ? 2 : 1.4);
+  c.shadowColor = 'rgba(120,96,70,.22)'; c.shadowBlur = 8 * k; c.shadowOffsetY = 2.5 * k;
+  fillRR(c, tx, y, w, tagH, 9 * k, isMe ? 'rgba(255,253,248,.98)' : 'rgba(255,255,255,.96)',
+    isMe ? P.pinkDeep : 'rgba(216,196,172,.95)', (isMe ? 2 : 1.4) * k);
   c.restore();
 
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-  c.font = `700 12.5px ${FONT}`;
+  c.font = `700 ${nameFont}px ${FONT}`;
   c.fillStyle = P.ink;
-  c.fillText(o.name, x, y + 15);
-  c.font = `600 9.5px ${FONT}`;
+  c.fillText(nameTxt, tx + w / 2, y + 17 * k);
+  c.font = `600 ${roleFont}px ${FONT}`;
   c.fillStyle = o.kind === 'joy' ? '#B85F53' : o.kind === 'muse' ? '#4B7E68' : o.kind === 'pickle' ? '#B85F7A' : '#8A6C2F';
-  c.fillText(o.role || '', x, y + 27);
+  c.fillText(roleTxt, tx + w / 2, y + 31 * k);
 
   /* 꼬리 */
+  const tcx = clamp(x, tx + 11 * k, tx + w - 11 * k);
   c.beginPath();
-  c.moveTo(x - 4, y + tagH - .5); c.lineTo(x + 4, y + tagH - .5); c.lineTo(x, y + tagH + 5);
+  c.moveTo(tcx - 4.6 * k, bottomY - .5); c.lineTo(tcx + 4.6 * k, bottomY - .5); c.lineTo(tcx, bottomY + 5.6 * k);
   c.closePath();
   c.fillStyle = isMe ? 'rgba(255,253,248,.98)' : 'rgba(255,255,255,.96)';
   c.fill();
 }
 
-function drawBubble(c, x, topY, text, color) {
-  c.font = `600 13px ${FONT}`;
-  const maxW = 210, padX = 11, lh = 18;
+function drawBubble(c, x, bottomY, text, color) {
+  const k = uiBoost();
+  const fs = 13.5 * k, lh = 18 * k, padX = 11 * k;
+  c.font = `600 ${fs}px ${FONT}`;
+  const maxW = 214 * k;
   const lines = wrapText(c, text, maxW - padX * 2);
   let tw = 0;
   for (const l of lines) tw = Math.max(tw, c.measureText(l).width);
-  const w = Math.max(46, Math.min(maxW, tw + padX * 2));
-  const h = lines.length * lh + 14;
-  const bx = clamp(x - w / 2, 8, W - w - 8);
-  const by = topY - h - 10;
+  const w = Math.max(48 * k, Math.min(maxW, tw + padX * 2));
+  const h = lines.length * lh + 14 * k;
+  const bx = clamp(x - w / 2, 8, Math.max(8, W - w - 8));
+  const by = bottomY - h;
 
   c.save();
-  c.shadowColor = 'rgba(120,96,70,.24)'; c.shadowBlur = 12; c.shadowOffsetY = 4;
-  fillRR(c, bx, by, w, h, 13, '#FFFFFF', color || 'rgba(216,196,172,.9)', 2);
+  c.shadowColor = 'rgba(120,96,70,.24)'; c.shadowBlur = 12 * k; c.shadowOffsetY = 4 * k;
+  fillRR(c, bx, by, w, h, 13 * k, '#FFFFFF', color || 'rgba(216,196,172,.9)', 2 * k);
   c.restore();
   /* 꼬리 */
-  const tailX = clamp(x, bx + 16, bx + w - 16);
+  const tailX = clamp(x, bx + 16 * k, bx + w - 16 * k);
   c.beginPath();
-  c.moveTo(tailX - 6, by + h - 1); c.lineTo(tailX + 6, by + h - 1); c.lineTo(tailX, by + h + 8);
+  c.moveTo(tailX - 6 * k, by + h - 1); c.lineTo(tailX + 6 * k, by + h - 1); c.lineTo(tailX, by + h + 8 * k);
   c.closePath();
   c.fillStyle = '#FFFFFF'; c.fill();
-  c.strokeStyle = color || 'rgba(216,196,172,.9)'; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(tailX - 6, by + h - 1); c.lineTo(tailX, by + h + 8); c.lineTo(tailX + 6, by + h - 1); c.stroke();
+  c.strokeStyle = color || 'rgba(216,196,172,.9)'; c.lineWidth = 2 * k;
+  c.beginPath(); c.moveTo(tailX - 6 * k, by + h - 1); c.lineTo(tailX, by + h + 8 * k); c.lineTo(tailX + 6 * k, by + h - 1); c.stroke();
   c.fillStyle = '#FFFFFF';
-  c.fillRect(tailX - 5.5, by + h - 2, 11, 2);
+  c.fillRect(tailX - 5.5 * k, by + h - 2, 11 * k, 2);
 
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   c.fillStyle = P.ink;
-  c.font = `600 13px ${FONT}`;
-  lines.forEach((l, i) => c.fillText(l, bx + w / 2, by + 20 + i * lh));
+  c.font = `600 ${fs}px ${FONT}`;
+  lines.forEach((l, i) => c.fillText(l, bx + w / 2, by + 20 * k + i * lh));
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1050,12 +1086,12 @@ function frame(now) {
   actors.sort((a, b) => a.y - b.y);
   let ai = 0;
   for (const a of actors) {
-    a.tagShift = (ai++ % 2) ? -17 : 0;
+    a.tagShift = (ai++ % 2) ? -21 : 0;
     drawActor(ctx, a);
     const b = bubbles[a.uid];
     if (b && b.until > nowMs) {
       const bCol = a.isMe ? P.pinkDeep : a.kind === 'pickle' ? '#E0899D' : a.kind === 'muse' ? 'rgba(95,156,130,.85)' : 'rgba(216,196,172,.9)';
-      drawBubble(ctx, a.x, a.y - 74 - 33 + (a.tagShift || 0), b.text, bCol);
+      drawBubble(ctx, a.x, a.y - TAG_TOP - TAG_H * uiBoost() - TAG_GAP + (a.tagShift || 0), b.text, bCol);
     }
   }
   requestAnimationFrame(frame);
@@ -1180,16 +1216,16 @@ const RESIDENT_SPOTS = {
   pickle: [
     { x: 322, y: 392 },   /* 작업실 · 조이 책상 옆 */
     { x: 392, y: 366 },   /* 작업실 · 책상 앞 */
-    { x: 876, y: 176 },   /* 회의실 · 화이트보드 앞 */
-    { x: 644, y: 258 },   /* 회의실 · 테이블 왼쪽 */
+    { x: 640, y: 262 },   /* 회의실 · 테이블 왼쪽 */
+    { x: 876, y: 430 },   /* 회의실 · 테이블 앞 */
     { x: 876, y: 676 },   /* 라운지 · 커피바 앞 */
     { x: 610, y: 596 }    /* 라운지 · 가운데 */
   ],
   muse: [
     { x: 494, y: 344 },   /* 작업실 · 뮤대리 책상 옆 */
     { x: 350, y: 364 },   /* 작업실 · 조이 책상 앞쪽 */
-    { x: 984, y: 188 },   /* 회의실 · 화이트보드 앞 */
-    { x: 876, y: 176 },   /* 회의실 · 화이트보드 가운데 */
+    { x: 1070, y: 290 },  /* 회의실 · 테이블 오른쪽 */
+    { x: 876, y: 430 },   /* 회의실 · 테이블 앞 */
     { x: 876, y: 676 },   /* 라운지 · 커피바 앞 */
     { x: 330, y: 678 }    /* 라운지 · 소파 앞 */
   ]
@@ -1224,7 +1260,7 @@ const RESIDENT_LINES = {
   }
 };
 
-const WALK_PAD = 10, WALK_GRID = 20;
+const WALK_PAD = 16, WALK_GRID = 20;
 const WALK_COLS = Math.floor(W / WALK_GRID), WALK_ROWS = Math.floor(H / WALK_GRID);
 
 function blockedForWalk(x, y, pad) {
@@ -1367,7 +1403,7 @@ function startResidentWalk(r, now) {
   const otherZone = far.filter(i => zoneOf(spots[i].x, spots[i].y).key !== curZone);
   let pool = (otherZone.length && Math.random() < .8) ? otherZone : far;
   const other = residents[r.kind === 'pickle' ? 'muse' : 'pickle'];
-  const spaced = pool.filter(i => !other.active || Math.hypot(spots[i].x - other.x, spots[i].y - other.y) > 140);
+  const spaced = pool.filter(i => !other.active || Math.hypot(spots[i].x - other.x, spots[i].y - other.y) > 155);
   if (spaced.length) pool = spaced;
   if (!pool.length) pool = all;
   const idx = pool[Math.floor(Math.random() * pool.length)];
