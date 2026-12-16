@@ -950,7 +950,8 @@ function update(dt) {
     if (!r) {
       r = others[uid] = { x: u.x || 600, y: u.y || 400, phase: 0, walking: false, facing: 1 };
     }
-    const tx = u.x ?? r.x, ty = u.y ?? r.y;
+    const tx = (typeof u.x === 'number') ? u.x : r.x;
+    const ty = (typeof u.y === 'number') ? u.y : r.y;
     const dx = tx - r.x, dy = ty - r.y;
     const d = Math.hypot(dx, dy);
     if (d > 0.6) {
