@@ -36,7 +36,7 @@ Content-Type: application/json
 
 {
   "title": "자료 제목",
-  "body": "본문 전체 (여러 줄 가능, \\n 그대로 저장)",
+  "body": "본문 전체 (여러 줄 가능, \n 그대로 저장)",
   "images": [
     { "name": "cardnews-1.png", "url": "https://…/cardnews-1.png" },
     { "name": "표지", "url": "shared/hometown-20man/blog-hometown-20man-cardnews-1.png" },
@@ -45,14 +45,14 @@ Content-Type: application/json
   "by": "피클이",
   "uid": "pickle",
   "color": "#F9B4C4",
-  "ts": 1766140200000
+  "ts": 1797423300000
 }
 ```
 
 | 필드 | 설명 |
 |---|---|
 | `title` | 제목 (문자열) |
-| `body` | 본문 (문자열, `\\n` 줄바꿈 유지) |
+| `body` | 본문 (문자열, `\n` 줄바꿈 유지) |
 | `images[]` | `{ name, url }` 배열. `url` 은 `https://…` · `data:image/…` · `shared/…`(사이트 상대 경로) 모두 지원. 문자열 배열(`["https://…"]`)도 동작 |
 | `by` | 표시 이름 (`조이` / `뮤대리` / `피클이` 등) |
 | `uid` | `joy` · `muse` · `pickle` 중 하나 (uid만 있으면 by·color 생략 가능) |
