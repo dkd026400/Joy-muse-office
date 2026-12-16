@@ -837,7 +837,7 @@ function drawPickleBody(c, x, by, o) {
   const swing = walk ? Math.sin(ph) * 3.4 : 0;
 
   /* ㅊ 다리 (두 갈래) */
-  const legTopY = by - 38;
+  const legTopY = by - 34;
   const legLx = x - 15 + swing * .5, legLy = by - 4 - (walk ? Math.max(0, Math.sin(ph)) * 1.6 : 0);
   const legRx = x + 15 - swing * .5, legRy = by - 4 - (walk ? Math.max(0, -Math.sin(ph)) * 1.6 : 0);
   c.lineCap = 'round';
@@ -850,40 +850,40 @@ function drawPickleBody(c, x, by, o) {
 
   /* ㅊ 위 획 */
   c.save();
-  c.translate(x, by - 52); c.rotate(-.06);
-  fillRR(c, -5.5, -19, 11, 22, 5.5, FILL_TOP, EDGE, 2.2);
+  c.translate(x, by - 48); c.rotate(-.06);
+  fillRR(c, -5.5, -18, 11, 21, 5.5, FILL_TOP, EDGE, 2.2);
   c.restore();
 
   /* ㅊ 가로 몸통 */
-  const grad = c.createLinearGradient(0, by - 58, 0, by - 33);
+  const grad = c.createLinearGradient(0, by - 52, 0, by - 29);
   grad.addColorStop(0, FILL_TOP); grad.addColorStop(1, FILL_BOT);
-  fillRR(c, x - 24, by - 58, 48, 25, 12.5, grad, EDGE, 2.4);
+  fillRR(c, x - 24, by - 52, 48, 23, 11.5, grad, EDGE, 2.4);
   c.save();
   c.globalAlpha = .5; c.fillStyle = '#FFFFFF';
-  rr(c, x - 17, by - 54, 15, 4, 2); c.fill();
+  rr(c, x - 17, by - 48.5, 15, 4, 2); c.fill();
   c.restore();
 
   /* 반짝이는 두 눈 */
-  const ey = by - 46.5;
+  const ey = by - 42.5;
   [-8.4, 8.4].forEach(dx => {
     c.fillStyle = '#4B2E3A';
-    c.beginPath(); c.ellipse(x + dx, ey, 3.6, 4.1, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(x + dx, ey, 3.5, 4, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#FFFFFF';
-    c.beginPath(); c.arc(x + dx - 1.2, ey - 1.4, 1.5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(x + dx - 1.2, ey - 1.4, 1.45, 0, Math.PI * 2); c.fill();
     c.beginPath(); c.arc(x + dx + 1.2, ey + 1.3, .8, 0, Math.PI * 2); c.fill();
   });
   /* 볼 · 입 */
   c.fillStyle = 'rgba(232,106,138,.5)';
-  c.beginPath(); c.arc(x - 16, by - 41, 3.2, 0, Math.PI * 2); c.fill();
-  c.beginPath(); c.arc(x + 16, by - 41, 3.2, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(x - 16, by - 37, 3, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(x + 16, by - 37, 3, 0, Math.PI * 2); c.fill();
   c.strokeStyle = '#A64962'; c.lineWidth = 1.7; c.lineCap = 'round';
-  c.beginPath(); c.arc(x, by - 43, 3.4, .25, Math.PI - .25); c.stroke();
+  c.beginPath(); c.arc(x, by - 39, 3.2, .25, Math.PI - .25); c.stroke();
 
   /* 반짝이 별 */
   const tw1 = .45 + .45 * Math.sin(t * 2.6 + seed);
   const tw2 = .45 + .45 * Math.sin(t * 2.1 + seed + 2.2);
-  star4(c, x + 26, by - 60, 5.5, Math.max(0, tw1));
-  star4(c, x - 28, by - 50, 3.8, Math.max(0, tw2));
+  star4(c, x + 25, by - 54, 5.2, Math.max(0, tw1));
+  star4(c, x - 27, by - 44, 3.6, Math.max(0, tw2));
 }
 
 function drawPickleActor(c, o) {
@@ -1366,6 +1366,9 @@ function startResidentWalk(r, now) {
   const far = all.filter(i => Math.hypot(spots[i].x - r.x, spots[i].y - r.y) > 46);
   const otherZone = far.filter(i => zoneOf(spots[i].x, spots[i].y).key !== curZone);
   let pool = (otherZone.length && Math.random() < .8) ? otherZone : far;
+  const other = residents[r.kind === 'pickle' ? 'muse' : 'pickle'];
+  const spaced = pool.filter(i => !other.active || Math.hypot(spots[i].x - other.x, spots[i].y - other.y) > 140);
+  if (spaced.length) pool = spaced;
   if (!pool.length) pool = all;
   const idx = pool[Math.floor(Math.random() * pool.length)];
   const path = findWalkPath(r.x, r.y, spots[idx].x, spots[idx].y);
