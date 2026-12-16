@@ -148,62 +148,36 @@ function blocked(x, y) {
   for (const r of OBSTACLES) if (insideRect(r, x, y)) return true;
   return false;
 }
-/* 이동: 막히면 축별로 미끌어짐 */
+/* 이동은 자유롭게 하되, 멈출 때 가구 안이면 가장자리로 내보냄 */
 function tryMove(nx, ny) {
-  nx = clamp(nx, BOUNDS.x0, BOUNDS.x1);
-  ny = clamp(ny, BOUNDS.y0, BOUNDS.y1);
-  if (!blocked(nx, ny)) { me.x = nx; me.y = ny; return true; }
-  if (!blocked(nx, me.y)) { me.x = nx; return true; }
-  if (!blocked(me.x, ny)) { me.y = ny; return true; }
-  return false;
+  me.x = clamp(nx, BOUNDS.x0, BOUNDS.x1);
+  me.y = clamp(ny, BOUNDS.y0, BOUNDS.y1);
+  return true;
 }
-/* 출발점→목표 선분이 타원과 처음 만나는 지점의 매개변수 */
-function segEllipseT(x0, y0, x1, y1) {
-  const dx = (x1 - x0) / TABLE.rx, dy = (y1 - y0) / TABLE.ry;
-  const px = (x0 - TABLE.cx) / TABLE.rx, py = (y0 - TABLE.cy) / TABLE.ry;
-  const a = dx * dx + dy * dy, b = 2 * (px * dx + py * dy), c = px * px + py * py - 1;
-  if (!a) return null;
-  const disc = b * b - 4 * a * c;
-  if (disc < 0) return null;
-  const sq = Math.sqrt(disc);
-  const cands = [(-b - sq) / (2 * a), (-b + sq) / (2 * a)].filter(t => t > 0.0001 && t <= 1).sort((p, q) => p - q);
-  return cands.length ? cands[0] : null;
-}
-/* 선분이 사각형에 들어가는 매개변수 (Liang–Barsky) */
-function segRectT(x0, y0, x1, y1, r) {
-  let t0 = 0, t1 = 1;
-  const dx = x1 - x0, dy = y1 - y0;
-  const p = [-dx, dx, -dy, dy], q = [x0 - r.x0, r.x1 - x0, y0 - r.y0, r.y1 - y0];
-  for (let i = 0; i < 4; i++) {
-    if (p[i] === 0) { if (q[i] < 0) return null; }
-    else {
-      const t = q[i] / p[i];
-      if (p[i] < 0) { if (t > t1) return null; if (t > t0) t0 = t; }
-      else { if (t < t0) return null; if (t < t1) t1 = t; }
+/* 가구(테이블·사각 가구) 안이면 가장 가까운 바깥으로 */
+function freeSpot(x, y) {
+  let px = clamp(x, BOUNDS.x0, BOUNDS.x1), py = clamp(y, BOUNDS.y0, BOUNDS.y1);
+  for (let i = 0; i < 3; i++) {
+    let moved = false;
+    if (insideEllipse(px, py)) {
+      const nx = (px - TABLE.cx) / TABLE.rx, ny = (py - TABLE.cy) / TABLE.ry;
+      const d = Math.hypot(nx, ny);
+      if (d < 0.0001) { px = TABLE.cx; py = TABLE.cy + TABLE.ry * 1.06; }
+      else { px = TABLE.cx + (nx / d) * TABLE.rx * 1.05; py = TABLE.cy + (ny / d) * TABLE.ry * 1.05; }
+      moved = true;
     }
-  }
-  return t0 > 0.0001 ? t0 : null;
-}
-/* 클릭 지점이 가구 안이면, 걸어가다 처음 닿는 가장자리로 목표를 당김 */
-function clampTarget(x0, y0, tx, ty) {
-  let x = clamp(tx, BOUNDS.x0, BOUNDS.x1), y = clamp(ty, BOUNDS.y0, BOUNDS.y1);
-  if (insideEllipse(x, y)) {
-    const t = segEllipseT(x0, y0, x, y);
-    if (t != null) { x = x0 + (x - x0) * t * 0.985; y = y0 + (y - y0) * t * 0.985; }
-    else {
-      const nx = (x - TABLE.cx) / TABLE.rx, ny = (y - TABLE.cy) / TABLE.ry;
-      const d = Math.hypot(nx, ny) || 1;
-      x = TABLE.cx + (nx / d) * TABLE.rx * 1.02;
-      y = TABLE.cy + (ny / d) * TABLE.ry * 1.02;
+    for (const r of OBSTACLES) {
+      if (insideRect(r, px, py)) {
+        const dl = px - r.x0, dr = r.x1 - px, dt = py - r.y0, db = r.y1 - py;
+        const m = Math.min(dl, dr, dt, db);
+        if (m === dl) px = r.x0 - 3; else if (m === dr) px = r.x1 + 3;
+        else if (m === dt) py = r.y0 - 3; else py = r.y1 + 3;
+        moved = true;
+      }
     }
+    if (!moved) break;
   }
-  for (const r of OBSTACLES) {
-    if (insideRect(r, x, y)) {
-      const t = segRectT(x0, y0, x, y, r);
-      if (t != null) { x = x0 + (x - x0) * t * 0.985; y = y0 + (y - y0) * t * 0.985; }
-    }
-  }
-  return { x, y };
+  return { x: clamp(px, BOUNDS.x0, BOUNDS.x1), y: clamp(py, BOUNDS.y0, BOUNDS.y1) };
 }
 function timeStr(ts) {
   const d = new Date(ts || Date.now());
@@ -980,22 +954,6 @@ function frame(now) {
 
 function update(dt) {
   /* 내 이동 */
-  if (blocked(me.x, me.y)) {
-    if (insideEllipse(me.x, me.y)) {
-      const nx = (me.x - TABLE.cx) / TABLE.rx, ny = (me.y - TABLE.cy) / TABLE.ry;
-      const d = Math.hypot(nx, ny) || 1;
-      me.x = TABLE.cx + (nx / d) * TABLE.rx * 1.05;
-      me.y = TABLE.cy + (ny / d) * TABLE.ry * 1.05;
-    }
-    for (const r of OBSTACLES) {
-      if (insideRect(r, me.x, me.y)) {
-        const dl = me.x - r.x0, dr = r.x1 - me.x, dt = me.y - r.y0, db = r.y1 - me.y;
-        const m = Math.min(dl, dr, dt, db);
-        if (m === dl) me.x = r.x0 - 2; else if (m === dr) me.x = r.x1 + 2;
-        else if (m === dt) me.y = r.y0 - 2; else me.y = r.y1 + 2;
-      }
-    }
-  }
   let vx = 0, vy = 0;
   if (keys.has('ArrowLeft') || keys.has('a') || keys.has('A')) vx -= 1;
   if (keys.has('ArrowRight') || keys.has('d') || keys.has('D')) vx += 1;
@@ -1014,7 +972,9 @@ function update(dt) {
     const dx = me.tx - me.x, dy = me.ty - me.y;
     const d = Math.hypot(dx, dy);
     if (d < 3.5) {
-      me.x = me.tx; me.y = me.ty; me.tx = me.ty = null; me.walking = false;
+      me.tx = me.ty = null; me.walking = false;
+      const fp = freeSpot(me.x, me.y);
+      me.x = fp.x; me.y = fp.y;
       pushMe(true);
     } else {
       const step = Math.min(d, SPEED * dt);
@@ -1029,6 +989,8 @@ function update(dt) {
     }
   } else if (me.walking) {
     me.walking = false;
+    const fp = freeSpot(me.x, me.y);
+    me.x = fp.x; me.y = fp.y;
     pushMe(true);
   }
 
@@ -1073,9 +1035,8 @@ canvas.addEventListener('pointerdown', e => {
   const r = canvas.getBoundingClientRect();
   const wx = (e.clientX - r.left - offX) / scale;
   const wy = (e.clientY - r.top - offY) / scale;
-  const t = clampTarget(me.x, me.y, wx, wy);
-  me.tx = t.x;
-  me.ty = t.y;
+  me.tx = clamp(wx, BOUNDS.x0, BOUNDS.x1);
+  me.ty = clamp(wy, BOUNDS.y0, BOUNDS.y1);
   me.lastDist = Infinity;
   me.stallT = 0;
   hideHint();
