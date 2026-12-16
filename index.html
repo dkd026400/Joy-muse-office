@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fbf1e2">
+<meta name="theme-color" content="#E4EED8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>조이 &amp; 뮤대리 오피스</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="styles.css?v=14">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>">
+<link rel="stylesheet" href="styles.css?v=15">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏡</text></svg>">
 </head>
 <body>
 <div id="app">
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">🏢</span>
+      <span class="brand-mark">🏡</span>
       <span class="brand-txt">
         <strong>조이 &amp; 뮤대리 오피스</strong>
         <em id="netState" class="net off">연결 중…</em>
@@ -39,7 +39,12 @@
   <main class="stage">
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="scene" aria-label="2D 가상 오피스 화면"></canvas>
-      <div class="zone-chip"><span id="zoneIcon">🪑</span><b id="zoneName">작업실</b></div>
+      <form class="prompt-bar" id="promptForm" autocomplete="off">
+        <span class="prompt-mark" aria-hidden="true">&gt;</span>
+        <input id="promptInput" type="text" maxlength="200" placeholder="메시지나 지시를 적어 보내요" aria-label="오피스에 메시지 보내기">
+        <button type="submit" class="prompt-go" aria-label="보내기" title="보내기">↵</button>
+      </form>
+      <div class="zone-chip"><span id="zoneIcon">✍️</span><b id="zoneName">대본·기획실</b></div>
       <div class="hint" id="hint">캔버스를 누르면 그 자리로 걸어가요 · 방향키 / WASD</div>
     </div>
 
@@ -177,6 +182,6 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
