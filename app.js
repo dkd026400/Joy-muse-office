@@ -1063,24 +1063,28 @@ function drawChibi(c, x, by, o) {
     c.quadraticCurveTo(x - 9, hy - 8, x - 17, hy + 1);
     c.closePath(); c.fillStyle = hair; c.fill(); c.strokeStyle = P.ink; c.lineWidth = 2; c.stroke();
     c.restore();
-    /* 깃털 머리 장식 */
-    c.save(); c.translate(x - 8.5, hy - 15); c.rotate(-0.62);
-    oEll(c, 0, -6, 3.4, 8, 0, '#FFF9EC', 1.8);
-    oEll(c, 3.4, -10, 3, 6.4, 0.34, '#F5D076', 1.8);
-    oLine(c, 0, 1.5, .6, -2, 1.5, P.ink);
-    c.restore();
-    /* 머리 위 아기 새 */
-    c.save(); c.translate(x + 12, hy - 18.5);
-    oEll(c, 0, 0, 7.2, 6.2, -0.1, '#FFE7A6', 1.9);
-    oEll(c, 1.1, 1.5, 4.3, 3.6, 0, '#FFFBF0', 0);
-    oCircle(c, 3.4, -4.6, 4.4, '#FFE7A6', 1.9);
-    c.beginPath(); c.moveTo(7.2, -5.2); c.lineTo(10.4, -3.4); c.lineTo(7.2, -1.4); c.closePath();
+    /* 머리 위에 앉은 아기 새 (버드의 상징) */
+    c.save(); c.translate(x + 13.5, hy - 12.5);
+    /* 꼬리 깃 */
+    c.beginPath();
+    c.moveTo(-5.6, -1.6); c.lineTo(-11.6, -5.4); c.lineTo(-10.2, -.4); c.lineTo(-11.8, 3.4); c.lineTo(-5.4, 3.2);
+    c.closePath();
+    c.fillStyle = '#FFE7A6'; c.fill(); c.strokeStyle = P.ink; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke();
+    /* 몸통 · 배 */
+    oEll(c, 0, 0, 8, 6.8, -0.08, '#FFE7A6', 1.9);
+    oEll(c, 1.4, 1.8, 4.8, 3.9, 0, '#FFFBF0', 0);
+    /* 머리 */
+    oCircle(c, 4, -5, 4.9, '#FFE7A6', 1.9);
+    /* 부리 */
+    c.beginPath(); c.moveTo(8.2, -5.7); c.lineTo(11.9, -3.8); c.lineTo(8.2, -1.7); c.closePath();
     c.fillStyle = '#F2A24E'; c.fill(); c.strokeStyle = P.ink; c.lineWidth = 1.2; c.lineJoin = 'round'; c.stroke();
-    c.fillStyle = '#3F2E22';
-    c.beginPath(); c.arc(3.9, -5.3, .95, 0, Math.PI * 2); c.fill();
-    oEll(c, -4.4, .6, 3.4, 2.1, -0.5, '#F5D076', 1.3);
-    oEll(c, -1.4, 6.4, 2.6, 1.5, 0, '#F2A24E', 0);
-    oEll(c, 1.8, 6.4, 2.6, 1.5, 0, '#F2A24E', 0);
+    /* 눈 · 볼 */
+    c.fillStyle = '#3F2E22'; c.beginPath(); c.arc(4.6, -5.9, 1, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(242,162,78,.42)'; c.beginPath(); c.arc(1.8, -2.4, 1.9, 0, Math.PI * 2); c.fill();
+    /* 날개 · 발 */
+    oEll(c, -4.6, .9, 3.8, 2.3, -0.5, '#F5D076', 1.3);
+    oEll(c, -1.6, 6.8, 2.8, 1.6, 0, '#F2A24E', 0);
+    oEll(c, 2.2, 6.8, 2.8, 1.6, 0, '#F2A24E', 0);
     c.restore();
   } else {
     c.save(); c.beginPath(); c.arc(x, hy, 16, 0, Math.PI * 2); c.clip();
