@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>조이 &amp; 뮤대리 오피스</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="styles.css?v=16">
+<link rel="stylesheet" href="styles.css?v=17">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏡</text></svg>">
 </head>
 <body>
@@ -103,7 +103,7 @@
           <div class="arch-submit-row">
             <button class="arch-submit" id="archSubmit" type="submit">자료 올리기</button>
           </div>
-          <p class="arch-hint">첨부 이미지는 최대 1200px로 줄여 저장돼요 · 용량 걱정 없이 조이·뮤대리·피클이·지대리가 함께 봐요</p>
+          <p class="arch-hint">첨부 이미지는 최대 1200px로 줄여 저장돼요 · 용량 걱정 없이 조이·뮤대리·피클이·지대리·버드가 함께 봐요</p>
         </form>
 
         <div class="archive-list" id="archiveList">
@@ -141,7 +141,7 @@
 <div class="modal" id="entryModal" hidden>
   <div class="modal-card">
     <h1>누구로 입장할까요?</h1>
-    <p class="modal-sub">조이·뮤대리·피클이·지대리는 같은 오피스를 실시간으로 함께 써요.<br>아무도 직접 들어오지 않은 캐릭터는 알아서 상주하며 오피스를 돌아다녀요.</p>
+    <p class="modal-sub">조이·뮤대리·피클이·지대리·버드는 같은 오피스를 실시간으로 함께 써요.<br>아무도 직접 들어오지 않은 캐릭터는 알아서 상주하며 오피스를 돌아다녀요.</p>
 
     <div class="picker" id="picker">
       <button class="pick" data-kind="joy" type="button">
@@ -168,6 +168,12 @@
         <span class="pick-role">🎨 이미지 제작 · 자료 수집</span>
         <span class="pick-desc">이미지 · 레퍼런스 수집</span>
       </button>
+      <button class="pick" data-kind="bird" type="button">
+        <span class="pick-ava" data-ava="bird"></span>
+        <span class="pick-name">버드 <em>(Bird)</em></span>
+        <span class="pick-role">🐦 블로그 통계 분석</span>
+        <span class="pick-desc">유입 키워드 · 조회수 분석</span>
+      </button>
       <button class="pick" data-kind="custom" type="button">
         <span class="pick-ava" data-ava="custom"></span>
         <span class="pick-name">직접 입력</span>
@@ -188,6 +194,6 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
