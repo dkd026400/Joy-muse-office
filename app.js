@@ -1064,27 +1064,27 @@ function drawChibi(c, x, by, o) {
     c.closePath(); c.fillStyle = hair; c.fill(); c.strokeStyle = P.ink; c.lineWidth = 2; c.stroke();
     c.restore();
     /* 머리 위에 앉은 아기 새 (버드의 상징) */
-    c.save(); c.translate(x + 10.5, hy - 13.5);
+    c.save(); c.translate(x + 12.5, hy - 13);
     /* 머리카락 위 그림자 */
     c.save(); c.globalAlpha = .18; c.fillStyle = '#5B4636';
-    c.beginPath(); c.ellipse(0, 6.6, 7.4, 2.2, 0, 0, Math.PI * 2); c.fill(); c.restore();
-    /* 꼬리 (짧게 아래로) */
-    c.beginPath(); c.moveTo(-5.2, .8); c.lineTo(-9.8, 3.2); c.lineTo(-5.4, 4.6); c.closePath();
-    c.fillStyle = '#FFE7A6'; c.fill(); c.strokeStyle = P.ink; c.lineWidth = 1.4; c.lineJoin = 'round'; c.stroke();
+    c.beginPath(); c.ellipse(0, 6.6, 8, 2.3, 0, 0, Math.PI * 2); c.fill(); c.restore();
+    /* 짧은 꼬리 */
+    c.beginPath(); c.moveTo(-5.8, 1); c.lineTo(-10.4, 3.4); c.lineTo(-5.8, 4.8); c.closePath();
+    c.fillStyle = '#FFE7A6'; c.fill(); c.strokeStyle = P.ink; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke();
     /* 몸통 · 배 */
-    oEll(c, 0, 0, 6.4, 5.6, -.06, '#FFE7A6', 1.9);
-    oEll(c, 1.1, 1.6, 3.7, 3, 0, '#FFFBF0', 0);
+    oEll(c, 0, 0, 8, 6.8, -.06, '#FFE7A6', 1.9);
+    oEll(c, 1.2, 1.7, 4.6, 3.7, 0, '#FFFBF0', 0);
     /* 머리 · 부리 */
-    oCircle(c, 3.4, -4.4, 4.2, '#FFE7A6', 1.9);
-    c.beginPath(); c.moveTo(6.9, -5); c.lineTo(10.4, -3.3); c.lineTo(6.9, -1.6); c.closePath();
-    c.fillStyle = '#F2A24E'; c.fill(); c.strokeStyle = P.ink; c.lineWidth = 1.1; c.lineJoin = 'round'; c.stroke();
+    oCircle(c, 4.2, -5.2, 4.8, '#FFE7A6', 1.9);
+    c.beginPath(); c.moveTo(8.4, -5.9); c.lineTo(12.2, -4); c.lineTo(8.4, -1.9); c.closePath();
+    c.fillStyle = '#F2A24E'; c.fill(); c.strokeStyle = P.ink; c.lineWidth = 1.2; c.lineJoin = 'round'; c.stroke();
     /* 눈 · 볼 */
-    c.fillStyle = '#3F2E22'; c.beginPath(); c.arc(4, -5.1, .85, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(242,162,78,.45)'; c.beginPath(); c.arc(1.8, -2.2, 1.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#3F2E22'; c.beginPath(); c.arc(4.9, -6.1, .95, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(242,162,78,.45)'; c.beginPath(); c.arc(2.2, -2.8, 1.7, 0, Math.PI * 2); c.fill();
     /* 날개 · 발 */
-    oEll(c, -3.9, .9, 3, 1.9, -.5, '#F5D076', 1.2);
-    oEll(c, -1.4, 5.6, 2.3, 1.3, 0, '#F2A24E', 0);
-    oEll(c, 1.7, 5.6, 2.3, 1.3, 0, '#F2A24E', 0);
+    oEll(c, -3.8, 1, 3.6, 2.2, -.5, '#F5D076', 1.3);
+    oEll(c, -1.4, 6.6, 2.6, 1.5, 0, '#F2A24E', 0);
+    oEll(c, 1.8, 6.6, 2.6, 1.5, 0, '#F2A24E', 0);
     c.restore();
   } else {
     c.save(); c.beginPath(); c.arc(x, hy, 16, 0, Math.PI * 2); c.clip();
