@@ -2658,7 +2658,13 @@ function saveProfile(prof) {
 function loadProfile() {
   try {
     const raw = localStorage.getItem('office.profile.v1');
-    return raw ? JSON.parse(raw) : null;
+    const p = raw ? JSON.parse(raw) : null;
+    /* 예전에 저장된 사라진 캐릭터(예: 버드)는 무시하고 입장 선택부터 다시 시작 */
+    if (p && p.kind && p.kind !== 'custom' && !PRESETS[p.kind]) {
+      localStorage.removeItem('office.profile.v1');
+      return null;
+    }
+    return p;
   } catch (e) { return null; }
 }
 
