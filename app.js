@@ -60,8 +60,7 @@ const PRESETS = {
   joy:  { kind:'joy',  name:'조이',   role:'크리에이터 · 운영',        roleIcon:'✨', color:'#EFA396', seat:{x:730,y:406} },   /* 대본·기획실 */
   muse: { kind:'muse', name:'뮤대리', role:'정보 탐색 · 공유 & 정리',  roleIcon:'🔍', color:'#8FB6A6', seat:{x:470,y:404} },   /* 리서치실 */
   pickle: { kind:'pickle', name:'피클이', role:'🩷 AI 비서 · 일정/콘텐츠 챙김', roleIcon:'🩷', color:'#F9B4C4', seat:{x:740,y:704} }, /* 업로드·회의실 */
-  jidaeri: { kind:'jidaeri', name:'지대리', role:'이미지 제작 · 자료 수집', roleIcon:'🎨', color:'#9BB8DE', seat:{x:450,y:680} }, /* 편집·제작실 */
-  bird: { kind:'bird', name:'버드', role:'블로그 통계 분석', roleIcon:'🐦', color:'#F5D076', seat:{x:150,y:430} } /* 리서치실 · 책장 앞 통계 자리 */
+  jidaeri: { kind:'jidaeri', name:'지대리', role:'이미지 제작 · 자료 수집', roleIcon:'🎨', color:'#9BB8DE', seat:{x:450,y:680} } /* 편집·제작실 */
 };
 const CUSTOM_ROLE = { role:'오피스 메이트', roleIcon:'🎨' };
 const PALETTE = ['#EFA396','#8FB6A6','#9BB8DE','#E0B76A','#C3A2D6','#7FBFC4'];
@@ -925,10 +924,9 @@ function drawChibi(c, x, by, o) {
   const isMuse = kind === 'muse';
   const isJoy = kind === 'joy';
   const isJidaeri = kind === 'jidaeri';
-  const isBird = kind === 'bird';
   const skin = isMuse ? '#FFF0DC' : '#FBE5D2';
-  const hair = isMuse ? '#EBD3B4' : isJoy ? '#7B5342' : isJidaeri ? '#7080A8' : isBird ? '#C79A5E' : '#6B5342';
-  const pants = isJoy ? '#F6D5C9' : isMuse ? '#D4E8DC' : isJidaeri ? '#CBD7EC' : isBird ? '#F4E4C6' : '#D9C4AE';
+  const hair = isMuse ? '#EBD3B4' : isJoy ? '#7B5342' : isJidaeri ? '#7080A8' : '#6B5342';
+  const pants = isJoy ? '#F6D5C9' : isMuse ? '#D4E8DC' : isJidaeri ? '#CBD7EC' : '#D9C4AE';
   const outfit = isMuse ? '#BFE3D4' : color;
 
   /* 다리 · 신발 */
@@ -957,16 +955,6 @@ function drawChibi(c, x, by, o) {
     oCircle(c, x - 6, by - 39, 2.4, '#F2A7A0', 1.1);
     oCircle(c, x, by - 36, 2.4, '#8FBFAE', 1.1);
     oCircle(c, x + 6, by - 39, 2.4, '#F5D27A', 1.1);
-  } else if (isBird) {
-    /* 크림 후드 목선 + 통계 노트 포켓 */
-    fillRR(c, x - 10.5, by - 47, 21, 11, 5.5, '#FFF9EC', P.ink, 1.5);
-    oLine(c, x - 3, by - 46.4, x - 3.4, by - 40, 1.3, '#E3CDA8');
-    oLine(c, x + 3, by - 46.4, x + 3.4, by - 40, 1.3, '#E3CDA8');
-    fillRR(c, x - 12, by - 36, 24, 14, 6, '#FFF9EC', P.ink, 1.5);
-    c.fillStyle = '#F5D076'; c.fillRect(x - 7.4, by - 31, 2.8, 7);
-    c.fillStyle = '#8FBFAE'; c.fillRect(x - 2.6, by - 34, 2.8, 10);
-    c.fillStyle = '#F2A7A0'; c.fillRect(x + 2.2, by - 29.5, 2.8, 5.5);
-    oLine(c, x - 8, by - 35.6, x + 6, by - 35.6, 1.1, '#E3CDA8');
   } else {
     fillRR(c, x - 8, by - 47, 16, 8, 4, 'rgba(255,255,255,.65)', P.ink, 1.4);
   }
@@ -1053,39 +1041,6 @@ function drawChibi(c, x, by, o) {
     oCircle(c, x - 12.6, hy - 15.6, 1.1, '#F2A7A0', 0);
     oCircle(c, x - 9.6, hy - 15.2, 1.1, '#8FBFAE', 0);
     oCircle(c, x - 11.2, hy - 13.4, 1.1, '#F5D27A', 0);
-  } else if (isBird) {
-    c.save(); c.beginPath(); c.arc(x, hy, 16, 0, Math.PI * 2); c.clip();
-    c.beginPath();
-    c.moveTo(x - 17, hy + 1);
-    c.quadraticCurveTo(x - 16, hy - 20, x + 1, hy - 17);
-    c.quadraticCurveTo(x + 16, hy - 19, x + 17, hy + 1);
-    c.quadraticCurveTo(x + 8, hy - 7, x - 1, hy - 4);
-    c.quadraticCurveTo(x - 9, hy - 8, x - 17, hy + 1);
-    c.closePath(); c.fillStyle = hair; c.fill(); c.strokeStyle = P.ink; c.lineWidth = 2; c.stroke();
-    c.restore();
-    /* 머리 위에 앉은 아기 새 (버드의 상징) */
-    c.save(); c.translate(x + 12.5, hy - 13);
-    /* 머리카락 위 그림자 */
-    c.save(); c.globalAlpha = .18; c.fillStyle = '#5B4636';
-    c.beginPath(); c.ellipse(0, 6.6, 8, 2.3, 0, 0, Math.PI * 2); c.fill(); c.restore();
-    /* 짧은 꼬리 */
-    c.beginPath(); c.moveTo(-5.8, 1); c.lineTo(-10.4, 3.4); c.lineTo(-5.8, 4.8); c.closePath();
-    c.fillStyle = '#FFE7A6'; c.fill(); c.strokeStyle = P.ink; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke();
-    /* 몸통 · 배 */
-    oEll(c, 0, 0, 8, 6.8, -.06, '#FFE7A6', 1.9);
-    oEll(c, 1.2, 1.7, 4.6, 3.7, 0, '#FFFBF0', 0);
-    /* 머리 · 부리 */
-    oCircle(c, 4.2, -5.2, 4.8, '#FFE7A6', 1.9);
-    c.beginPath(); c.moveTo(8.4, -5.9); c.lineTo(12.2, -4); c.lineTo(8.4, -1.9); c.closePath();
-    c.fillStyle = '#F2A24E'; c.fill(); c.strokeStyle = P.ink; c.lineWidth = 1.2; c.lineJoin = 'round'; c.stroke();
-    /* 눈 · 볼 */
-    c.fillStyle = '#3F2E22'; c.beginPath(); c.arc(4.9, -6.1, .95, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(242,162,78,.45)'; c.beginPath(); c.arc(2.2, -2.8, 1.7, 0, Math.PI * 2); c.fill();
-    /* 날개 · 발 */
-    oEll(c, -3.8, 1, 3.6, 2.2, -.5, '#F5D076', 1.3);
-    oEll(c, -1.4, 6.6, 2.6, 1.5, 0, '#F2A24E', 0);
-    oEll(c, 1.8, 6.6, 2.6, 1.5, 0, '#F2A24E', 0);
-    c.restore();
   } else {
     c.save(); c.beginPath(); c.arc(x, hy, 16, 0, Math.PI * 2); c.clip();
     c.beginPath();
@@ -1146,18 +1101,6 @@ function drawChibi(c, x, by, o) {
     oLine(c, 0, 7, 0, -7, 3, P.ink);
     oLine(c, 0, 6.4, 0, -6.4, 1.5, '#EBD2B0');
     oEll(c, .5, -8.6, 2.9, 3.8, .15, '#F2A7A0', 1.5);
-    c.restore();
-  }
-  if (isBird) {
-    /* 손에 든 방문자 추이 메모 */
-    c.save(); c.translate(x + 18, by - 37); c.rotate(.14);
-    fillRR(c, 0, 0, 16, 19, 3, '#FFFDF7', P.ink, 1.8);
-    fillRR(c, 2.4, -2.6, 11, 3.6, 1.8, '#F5D076', P.ink, 1.4);
-    c.fillStyle = '#F5D076'; c.fillRect(3.6, 11, 2.6, 6);
-    c.fillStyle = '#8FBFAE'; c.fillRect(7.4, 8, 2.6, 9);
-    c.fillStyle = '#F2A7A0'; c.fillRect(11.2, 5.2, 2.6, 11.8);
-    c.strokeStyle = '#C9A25E'; c.lineWidth = 1.2; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(4.2, 10.4); c.lineTo(7.6, 7.2); c.lineTo(11, 4.6); c.stroke();
     c.restore();
   }
 }
@@ -1317,7 +1260,7 @@ function drawNameTag(c, x, bottomY, o) {
   c.fillStyle = P.ink;
   c.fillText(nameTxt, tx + w / 2, y + 17 * k);
   c.font = `600 ${roleFont}px ${FONT}`;
-  c.fillStyle = o.kind === 'joy' ? '#B85F53' : o.kind === 'muse' ? '#4B7E68' : o.kind === 'pickle' ? '#B85F7A' : o.kind === 'jidaeri' ? '#4F6E9B' : o.kind === 'bird' ? '#8A6420' : '#8A6C2F';
+  c.fillStyle = o.kind === 'joy' ? '#B85F53' : o.kind === 'muse' ? '#4B7E68' : o.kind === 'pickle' ? '#B85F7A' : o.kind === 'jidaeri' ? '#4F6E9B' : '#8A6C2F';
   c.fillText(roleTxt, tx + w / 2, y + 31 * k);
 
   /* 꼬리 */
@@ -1448,7 +1391,7 @@ function frame(now) {
     drawActor(ctx, a);
     const b = bubbles[a.uid];
     if (b && b.until > nowMs) {
-      const bCol = a.isMe ? P.pinkDeep : a.kind === 'pickle' ? '#E0899D' : a.kind === 'muse' ? '#6EAD8F' : a.kind === 'jidaeri' ? '#7E9CC8' : a.kind === 'bird' ? '#D0A23C' : P.ink;
+      const bCol = a.isMe ? P.pinkDeep : a.kind === 'pickle' ? '#E0899D' : a.kind === 'muse' ? '#6EAD8F' : a.kind === 'jidaeri' ? '#7E9CC8' : P.ink;
       drawBubble(ctx, a.x, a.y - TAG_TOP - TAG_H * uiBoost() - TAG_GAP + (a.tagShift || 0), b.text, bCol);
     }
   }
@@ -1566,9 +1509,9 @@ window.addEventListener('resize', () => { resize(); });
 if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(wrapEl);
 
 /* ══════════════════════════════════════════════════════════════
-   상주 모드 (피클이 · 뮤대리 · 지대리 · 버드) — 직접 접속자가 없을 때 알아서 돌아다님
+   상주 모드 (피클이 · 뮤대리 · 지대리) — 직접 접속자가 없을 때 알아서 돌아다님
    ══════════════════════════════════════════════════════════════ */
-const RESIDENT_KINDS = ['muse', 'pickle', 'jidaeri', 'bird'];
+const RESIDENT_KINDS = ['muse', 'pickle', 'jidaeri'];
 
 /* 상주 캐릭터가 자주 들르는 자리 (가구와 겹치지 않는 빈 공간) */
 const RESIDENT_SPOTS = {
@@ -1581,7 +1524,8 @@ const RESIDENT_SPOTS = {
     { x: 598, y: 466 }    /* 복도 한가운데 */
   ],
   muse: [
-    { x: 470, y: 404 },   /* 리서치실 · 책상 오른쪽 (책장 앞 통계 자리는 버드 몫) */
+    { x: 470, y: 404 },   /* 리서치실 · 책상 오른쪽 */
+    { x: 150, y: 406 },   /* 리서치실 · 책장 앞 */
     { x: 730, y: 406 },   /* 대본·기획실 · 책상 왼쪽 */
     { x: 1030, y: 400 },  /* 대본·기획실 · 캐비닛 앞 */
     { x: 640, y: 300 },   /* 대본·기획실 · 칠판 옆 */
@@ -1594,14 +1538,6 @@ const RESIDENT_SPOTS = {
     { x: 520, y: 540 },   /* 편집·제작실 · 필름 릴 오른쪽 */
     { x: 470, y: 404 },   /* 리서치실 · 자료 찾으러 */
     { x: 730, y: 406 },   /* 대본·기획실 · 컷 기획 확인하러 */
-    { x: 598, y: 466 }    /* 복도 한가운데 */
-  ],
-  bird: [
-    { x: 150, y: 430 },   /* 리서치실 · 책장 앞 통계 자리 (통계 노트 펼쳐 놓는 자리) */
-    { x: 1030, y: 400 },  /* 대본·기획실 · 캐비닛 앞 */
-    { x: 312, y: 644 },   /* 편집·제작실 · 모니터 데스크 앞 */
-    { x: 1040, y: 704 },  /* 업로드·회의실 · 우체통 앞 */
-    { x: 700, y: 540 },   /* 업로드·회의실 · 달력 앞 */
     { x: 598, y: 466 }    /* 복도 한가운데 */
   ]
 };
@@ -1643,20 +1579,6 @@ const RESIDENT_LINES = {
     planning: ['✍️ 대본에 어울리는 이미지 찾는 중!', '🎨 컷 구도 미리 잡아 둘게요!'],
     editing: ['🎨 편집·제작실에서 컷 고르는 중!', '🖌️ 이미지 보정하는 중이에요!', '✨ 썸네일 만들고 있어요 🎨'],
     upload: ['📮 완성된 이미지 넘겨드릴게요!', '🎨 업로드용 썸네일 마지막 확인 중!']
-  },
-  bird: {
-    general: [
-      '오늘 유입 키워드 보는 중 📊',
-      '방문자 추이 분석하고 있어요 🐦',
-      '인기글 순위 정리 중!',
-      '조회수 그래프 오늘도 올라가요 📈',
-      '조이님, 이번 주 유입 키워드 1위는요… 🐦',
-      '블로그 통계 노트에 적어 두고 있어요 📊'
-    ],
-    research: ['📊 유입 키워드 표 만들고 있어요!', '방문자 추이 분석 중이에요 🐦', '검색어 순위 확인하고 있어요 🔍'],
-    planning: ['✍️ 다음 글 주제, 통계로 골라 볼게요 📊', '📈 잘 나온 글 패턴 정리하는 중!'],
-    editing: ['🎬 영상 통계도 같이 보고 있어요 📊', '🐦 조회수 그래프 확인 중!'],
-    upload: ['📈 업로드 후 반응 체크하고 있어요!', '📊 업로드 시간대별 조회수 비교 중!']
   }
 };
 
@@ -1776,7 +1698,7 @@ function makeResident(kind) {
     seenZones: {}
   };
 }
-const residents = { pickle: makeResident('pickle'), muse: makeResident('muse'), jidaeri: makeResident('jidaeri'), bird: makeResident('bird') };
+const residents = { pickle: makeResident('pickle'), muse: makeResident('muse'), jidaeri: makeResident('jidaeri') };
 
 function residentOnline(kind, nowMs) {
   if (me.uid === kind) return true;
@@ -1785,31 +1707,21 @@ function residentOnline(kind, nowMs) {
 }
 
 function residentGreeting(kind, personKind, personName) {
-  if (kind === 'bird') {
-    if (personKind === 'joy') return '조이님, 오늘 유입 키워드 정리해 뒀어요 📊';
-    if (personKind === 'muse') return '뮤대리님, 찾아준 키워드로 통계 봤어요 📈';
-    if (personKind === 'pickle') return '피클이! 조회수 챙겨 줘서 고마워요 🐦';
-    if (personKind === 'jidaeri') return '지대리님, 썸네일 반응도 재 볼게요 📊';
-    return `${personName}님 반가워요! 통계 보러 오셨어요? 🐦`;
-  }
   if (kind === 'pickle') {
     if (personKind === 'joy') return '조이님 오늘도 화이팅이에요! ✨';
     if (personKind === 'muse') return '뮤대리님 리서치 자료 최고! 🔍';
     if (personKind === 'jidaeri') return '지대리님, 썸네일 기대할게요! 🎨';
-    if (personKind === 'bird') return '버드님, 이번 주 유입 통계 어때요? 📊';
     return `${personName}님 반가워요! 🩷`;
   }
   if (kind === 'jidaeri') {
     if (personKind === 'joy') return '조이님! 이미지 레퍼런스 모아 둘게요 🎨';
     if (personKind === 'muse') return '뮤대리님 자료 덕분에 수집이 쉬워요 🔍';
     if (personKind === 'pickle') return '피클이! 업로드용 이미지 챙겨 둘게요 🎨';
-    if (personKind === 'bird') return '버드님, 썸네일 반응도 같이 볼까요? 🎨';
     return `${personName}님 반가워요! 편집·제작실 구경 오세요 🎨`;
   }
   if (personKind === 'joy') return '조이님! 새 자료 찾아서 정리 중이에요 🔍';
   if (personKind === 'pickle') return '피클이도 함께 일해요! 키워드 확인해 볼게요 📋';
   if (personKind === 'jidaeri') return '지대리님, 이미지 소스 더 찾아드릴게요 🔍';
-  if (personKind === 'bird') return '버드님, 오늘 유입 키워드 같이 볼까요? 📊';
   return `${personName}님, 오늘 안건 같이 볼까요? 💡`;
 }
 
@@ -1881,7 +1793,7 @@ function updateResidents(dt, now) {
       r.nextBubbleAt = now + 900 + Math.random() * 1200;
       r.seenZones = {};
     }
-    const SPEED = r.kind === 'pickle' ? 138 : r.kind === 'jidaeri' ? 132 : r.kind === 'bird' ? 136 : 128;
+    const SPEED = r.kind === 'pickle' ? 138 : r.kind === 'jidaeri' ? 132 : 128;
     if (r.path.length) {
       const tgt = r.path[0];
       const dx = tgt.x - r.x, dy = tgt.y - r.y;
@@ -2547,7 +2459,7 @@ function markArchiveSeen() {
 function renderPeople() {
   const rows = [];
   const nowMs = Date.now();
-  const isSpecial = kind => kind === 'pickle' || kind === 'muse' || kind === 'jidaeri' || kind === 'bird';
+  const isSpecial = kind => kind === 'pickle' || kind === 'muse' || kind === 'jidaeri';
   if (me.uid) rows.push({ uid: me.uid, me: true, name: me.name, role: me.role, color: me.color, kind: me.kind, zone: zoneOf(me.x, me.y).name, status: me.status });
   const directKinds = new Set();
   if (me.uid && isSpecial(me.kind)) directKinds.add(me.kind);
@@ -2567,11 +2479,11 @@ function renderPeople() {
   }
   peopleListEl.innerHTML = rows.map(r => {
     const st = STATUS[r.status] || STATUS.work;
-    const badgeCls = r.kind === 'joy' ? 'joy' : r.kind === 'pickle' ? 'pickle' : r.kind === 'jidaeri' ? 'jidaeri' : r.kind === 'bird' ? 'bird' : '';
-    const kindIcon = r.kind === 'joy' ? '✨' : r.kind === 'muse' ? '🔍' : r.kind === 'pickle' ? '🩷' : r.kind === 'jidaeri' ? '🎨' : r.kind === 'bird' ? '🐦' : '🎨';
+    const badgeCls = r.kind === 'joy' ? 'joy' : r.kind === 'pickle' ? 'pickle' : r.kind === 'jidaeri' ? 'jidaeri' : '';
+    const kindIcon = r.kind === 'joy' ? '✨' : r.kind === 'muse' ? '🔍' : r.kind === 'pickle' ? '🩷' : r.kind === 'jidaeri' ? '🎨' : '🎨';
     const chip = r.resident
       ? '<span class="state-chip resident">상주 중</span>'
-      : (r.kind === 'pickle' || r.kind === 'muse' || r.kind === 'jidaeri' || r.kind === 'bird') ? '<span class="state-chip direct">직접 조종 중</span>' : '';
+      : (r.kind === 'pickle' || r.kind === 'muse' || r.kind === 'jidaeri') ? '<span class="state-chip direct">직접 조종 중</span>' : '';
     return `<div class="person${r.resident ? ' resident' : ''}">
       <div class="person-ava" style="background:${esc(r.color)}">${kindIcon}</div>
       <div class="person-main">
@@ -2628,7 +2540,7 @@ function buildPickerPreviews() {
   document.querySelectorAll('.pick-ava').forEach(el => {
     const kind = el.dataset.ava;
     el.innerHTML = '';
-    const cv = avatarCanvas(kind === 'custom' ? 'custom' : kind, kind === 'joy' ? '#EFA396' : kind === 'muse' ? '#8FB6A6' : kind === 'pickle' ? '#F9B4C4' : kind === 'jidaeri' ? '#9BB8DE' : kind === 'bird' ? '#F5D076' : '#9BB8DE', 52, 62);
+    const cv = avatarCanvas(kind === 'custom' ? 'custom' : kind, kind === 'joy' ? '#EFA396' : kind === 'muse' ? '#8FB6A6' : kind === 'pickle' ? '#F9B4C4' : kind === 'jidaeri' ? '#9BB8DE' : '#9BB8DE', 52, 62);
     el.appendChild(cv);
   });
 }
@@ -2678,7 +2590,6 @@ function updateEnterState() {
   else if (pendingPick === 'muse') { ok = true; msg = '뮤대리 · 정보 탐색 · 공유 & 정리 으로 입장합니다.'; }
   else if (pendingPick === 'pickle') { ok = true; msg = '피클이 · AI 비서 · 일정/콘텐츠 챙김 으로 입장합니다.'; }
   else if (pendingPick === 'jidaeri') { ok = true; msg = '지대리 · 이미지 제작 · 자료 수집 으로 입장합니다.'; }
-  else if (pendingPick === 'bird') { ok = true; msg = '버드 · 블로그 통계 분석 으로 입장합니다.'; }
   else if (pendingPick === 'custom') {
     const n = $('#customName').value.trim();
     ok = n.length > 0;
@@ -2703,7 +2614,6 @@ function buildProfile() {
   if (pendingPick === 'muse') return { kind:'muse', name:PRESETS.muse.name, role:PRESETS.muse.role, color:PRESETS.muse.color, seat:PRESETS.muse.seat };
   if (pendingPick === 'pickle') return { kind:'pickle', name:PRESETS.pickle.name, role:PRESETS.pickle.role, color:PRESETS.pickle.color, seat:PRESETS.pickle.seat };
   if (pendingPick === 'jidaeri') return { kind:'jidaeri', name:PRESETS.jidaeri.name, role:PRESETS.jidaeri.role, color:PRESETS.jidaeri.color, seat:PRESETS.jidaeri.seat };
-  if (pendingPick === 'bird') return { kind:'bird', name:PRESETS.bird.name, role:PRESETS.bird.role, color:PRESETS.bird.color, seat:PRESETS.bird.seat };
   if (pendingPick === 'custom') {
     const n = $('#customName').value.trim();
     if (!n) return null;
@@ -2777,7 +2687,7 @@ setNet(false, '연결 중…');
 const saved = loadProfile();
 const forced = new URLSearchParams(location.search).get('as');
 if (forced && PRESETS[forced]) {
-  /* 같은 브라우저에서 탭 여러 개로 조이·뮤대리·피클이·지대리·버드를 동시에 볼 때: ?as=joy , ?as=muse , ?as=pickle , ?as=jidaeri , ?as=bird */
+  /* 같은 브라우저에서 탭 여러 개로 조이·뮤대리·피클이·지대리를 동시에 볼 때: ?as=joy , ?as=muse , ?as=pickle , ?as=jidaeri */
   const p = PRESETS[forced];
   joinAs({ kind: p.kind, uid: p.kind, name: p.name, role: p.role, color: p.color, seat: p.seat });
   entryModal.hidden = true;
