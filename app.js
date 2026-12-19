@@ -87,6 +87,11 @@ const wrapEl = $('#canvasWrap');
 const chatListEl = $('#chatList');
 const chatForm = $('#chatForm');
 const chatInput = $('#chatInput');
+const chatPanelEl = $('#panel-chat');
+const chatAttachEl = $('#chatAttach');
+const chatThumbsEl = $('#chatThumbs');
+const chatNoteEl = $('#chatNote');
+const chatFilesEl = $('#chatFiles');
 const promptForm = $('#promptForm');
 const promptInput = $('#promptInput');
 const boardListEl = $('#boardList');
@@ -144,7 +149,7 @@ let archive = {};            /* /archive — { title, body, images:[{name,url}],
 let archOpen = false;
 let pendingImages = [];      /* 올리기 전에 모아 둔 이미지 [{name,url}] */
 const archExpanded = new Set();   /* 펼쳐 둔 카드 key */
-const lightbox = { list: [], index: 0, title: '' };
+const lightbox = { list: [], index: 0, title: '', fallbackName: '' };
 let lastPush = 0;
 let pendingPick = null;
 let pendingColor = PALETTE[1];
@@ -1861,10 +1866,11 @@ function initFirebase() {
       if (!m) return;
       messages.push({ key: snap.key, ...m });
       renderMessages();
+      const bt = chatBubbleText(m.text, chatImagesOf(m).length);
       if (m.uid !== me.uid) {
-        bubbles[m.uid] = { text: m.text, until: Date.now() + 5000 };
+        bubbles[m.uid] = { text: bt, until: Date.now() + 5000 };
       } else {
-        bubbles[me.uid] = { text: m.text, until: Date.now() + 5000 };
+        bubbles[me.uid] = { text: bt, until: Date.now() + 5000 };
       }
     });
     db.ref('board').on('value', snap => {
@@ -1917,8 +1923,28 @@ function pushMe(force) {
 setInterval(() => { if (me.uid) pushMe(true); }, 25000);
 
 /* ══════════════════════════════════════════════════════════════
-   UI: 채팅
+   UI: 채팅 — 글 · 사진
+   /messages/{key} = { uid, name, color, text, images:[{name,url}], ts }
+   images.url 은 data:image/… · https://… 모두 허용 (단일 image 필드도 호환)
    ══════════════════════════════════════════════════════════════ */
+const CHAT_IMG_DIM = 1200;        /* 사진 긴 변 최대 1200px */
+const CHAT_IMG_QUALITY = 0.82;    /* JPEG 품질 0.82 */
+const CHAT_DATAURL_MAX = 950000;  /* 사진 한 장 Data URL 길이 상한 (보통 100~300KB) */
+const CHAT_MAX_IMAGES = 6;        /* 메시지 한 번에 최대 6장 */
+const CHAT_PAYLOAD_MAX = 8000000; /* 메시지 한 건 전체 크기 상한 */
+
+function chatImagesOf(m) {
+  let imgs = normImages(m && m.images);
+  if (!imgs.length && m && m.image) imgs = normImages(m.image);
+  return imgs;
+}
+
+function chatBubbleText(text, imgCount) {
+  const t = String(text || '').trim();
+  if (t) return imgCount ? '📷 ' + t : t;
+  return imgCount ? ('📷 사진' + (imgCount > 1 ? ' ' + imgCount + '장' : '')) : '';
+}
+
 function renderMessages() {
   if (!messages.length) {
     chatListEl.innerHTML = '<p class="empty">아직 대화가 없어요. 먼저 인사를 건네 볼까요? 🌿</p>';
@@ -1927,11 +1953,16 @@ function renderMessages() {
   const frag = document.createDocumentFragment();
   for (const m of messages) {
     const mine = m.uid === me.uid;
+    const imgs = chatImagesOf(m);
+    const text = String(m.text || '');
     const el = document.createElement('div');
     el.className = 'msg' + (mine ? ' me' : '');
+    const imgsHtml = imgs.length ? `<div class="msg-imgs n${Math.min(imgs.length, 4)}">${imgs.map((im, i) =>
+      `<button type="button" class="msg-img" data-key="${esc(m.key || '')}" data-idx="${i}" aria-label="사진 크게 보기"><img src="${esc(imgSrc(im.url))}" alt="${esc(im.name || ('사진 ' + (i + 1)))}" loading="lazy"></button>`).join('')}</div>` : '';
+    const txtHtml = text ? `<div class="msg-txt">${esc(text)}</div>` : '';
     el.innerHTML =
       `<span class="msg-who"><span class="dot" style="background:${esc(m.color || '#ccc')}"></span>${esc(m.name || '게스트')}</span>` +
-      `<div class="msg-bub">${esc(m.text)}</div>` +
+      `<div class="msg-bub${imgs.length ? ' with-img' : ''}${text ? '' : ' img-only'}">${imgsHtml}${txtHtml}</div>` +
       `<span class="msg-time">${timeStr(m.ts)}</span>`;
     frag.appendChild(el);
   }
@@ -1940,21 +1971,186 @@ function renderMessages() {
   chatListEl.scrollTop = chatListEl.scrollHeight;
 }
 
-function sendChat(text) {
-  if (!text) return;
-  if (!db || !me.uid) return;
-  db.ref('messages').push({
-    uid: me.uid, name: me.name, color: me.color, text, ts: Date.now()
-  });
-  bubbles[me.uid] = { text, until: Date.now() + 5000 };
+chatListEl.addEventListener('click', e => {
+  const btn = e.target.closest('.msg-img');
+  if (!btn) return;
+  openChatLightbox(btn.dataset.key, Number(btn.dataset.idx || 0));
+});
+
+function sendChat(text, images) {
+  const imgs = Array.isArray(images) ? images.filter(im => im && im.url) : [];
+  const t = String(text || '').trim();
+  if ((!t && !imgs.length) || !db || !me.uid) return false;
+  const payload = { uid: me.uid, name: me.name, color: me.color, text: t, ts: Date.now() };
+  if (imgs.length) payload.images = imgs.map(im => ({ name: im.name || '', url: im.url }));
+  if (JSON.stringify(payload).length > CHAT_PAYLOAD_MAX) {
+    showChatNote('사진 용량이 너무 커요 · 장수를 줄여서 다시 시도해 주세요');
+    return false;
+  }
+  db.ref('messages').push(payload).catch(err => console.warn('[chat] 전송 실패', err));
+  bubbles[me.uid] = { text: chatBubbleText(t, imgs.length), until: Date.now() + 5000 };
+  return true;
 }
+
+/* ── 사진 첨부 (선택 · 붙여넣기 · 드래그앤드롭) ── */
+let pendingChat = [];      /* 보내기 전에 모아 둔 사진 [{name,url}] */
+let chatConverting = 0;    /* 압축 중인 사진 수 */
+let chatNoteTimer = 0;
+
+function showChatNote(msg) {
+  if (!chatNoteEl) return;
+  chatNoteEl.textContent = msg;
+  chatNoteEl.hidden = false;
+  chatAttachEl.hidden = false;
+  clearTimeout(chatNoteTimer);
+  chatNoteTimer = setTimeout(() => {
+    chatNoteEl.hidden = true;
+    if (!pendingChat.length && chatConverting === 0) chatAttachEl.hidden = true;
+  }, 2800);
+}
+
+function renderChatPending() {
+  chatThumbsEl.innerHTML = pendingChat.map((im, i) =>
+    `<div class="compose-thumb"><img src="${esc(imgSrc(im.url))}" alt=""><button type="button" data-rm="${i}" aria-label="사진 빼기">×</button></div>`
+  ).join('') + (chatConverting > 0 ? '<div class="compose-thumb busy" aria-label="사진 줄이는 중"><span>⏳</span></div>' : '');
+  chatAttachEl.hidden = !pendingChat.length && chatConverting === 0 && chatNoteEl.hidden;
+}
+
+/* 사진 → 긴 변 1200px · JPEG 0.82 압축 Data URL */
+async function compressChatImageFile(file) {
+  const img = await loadImageFile(file);
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  const longSide = Math.max(srcW, srcH) || 1;
+  let dim = Math.min(CHAT_IMG_DIM, longSide);
+  let q = CHAT_IMG_QUALITY;
+  let url = '';
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const ratio = Math.min(1, dim / longSide);
+    const w = Math.max(1, Math.round(srcW * ratio));
+    const h = Math.max(1, Math.round(srcH * ratio));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#FFFFFF';
+    c.fillRect(0, 0, w, h);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(img, 0, 0, w, h);
+    url = cv.toDataURL('image/jpeg', q);
+    while (url.length > CHAT_DATAURL_MAX && q > 0.45) {
+      q = Math.round((q - 0.08) * 100) / 100;
+      url = cv.toDataURL('image/jpeg', q);
+    }
+    if (url.length <= CHAT_DATAURL_MAX) break;
+    dim = Math.round(dim * 0.8);
+  }
+  return url;
+}
+
+async function addChatFiles(fileList) {
+  const files = Array.from(fileList || []).filter(f => f && /^image\//.test(f.type));
+  if (!files.length) {
+    showChatNote('사진 파일만 첨부할 수 있어요');
+    return;
+  }
+  const room = CHAT_MAX_IMAGES - pendingChat.length - chatConverting;
+  if (room <= 0) {
+    showChatNote('사진은 한 번에 최대 ' + CHAT_MAX_IMAGES + '장까지 첨부할 수 있어요');
+    return;
+  }
+  const picked = files.slice(0, room);
+  if (files.length > room) showChatNote('사진은 최대 ' + CHAT_MAX_IMAGES + '장까지 · ' + picked.length + '장만 추가했어요');
+  chatConverting += picked.length;
+  renderChatPending();
+  for (const f of picked) {
+    try {
+      const url = await compressChatImageFile(f);
+      pendingChat.push({ name: f.name || '', url });
+    } catch (err) {
+      console.warn('[chat] 사진 변환 실패', f.name, err);
+      showChatNote('사진을 읽지 못했어요 · 다른 사진으로 다시 시도해 주세요');
+    }
+    chatConverting = Math.max(0, chatConverting - 1);
+    renderChatPending();
+  }
+}
+
+chatFilesEl.addEventListener('change', () => {
+  const files = Array.from(chatFilesEl.files || []);
+  chatFilesEl.value = '';
+  addChatFiles(files);
+});
+
+/* label(📷)을 키보드로 눌렀을 때도 파일 선택창 열기 */
+document.querySelector('.chat-photo-btn').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chatFilesEl.click(); }
+});
+
+chatThumbsEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-rm]');
+  if (!b) return;
+  pendingChat.splice(Number(b.dataset.rm), 1);
+  renderChatPending();
+});
+
+/* 데스크톱: 클립보드에 복사한 사진 붙여넣기 */
+function clipboardImageFiles(cd) {
+  const out = [];
+  if (!cd) return out;
+  if (cd.items && cd.items.length) {
+    for (const it of Array.from(cd.items)) {
+      if (it.kind === 'file' && /^image\//.test(it.type)) {
+        const f = it.getAsFile();
+        if (f) out.push(f);
+      }
+    }
+  }
+  if (!out.length && cd.files && cd.files.length) {
+    for (const f of Array.from(cd.files)) if (/^image\//.test(f.type)) out.push(f);
+  }
+  return out;
+}
+
+chatPanelEl.addEventListener('paste', e => {
+  const files = clipboardImageFiles(e.clipboardData);
+  if (!files.length) return;
+  e.preventDefault();
+  addChatFiles(files);
+});
+
+/* 데스크톱: 파일 끌어다 놓기 */
+function hasDraggedFiles(e) {
+  const dt = e.dataTransfer;
+  if (!dt) return false;
+  return Array.from(dt.types || []).includes('Files');
+}
+chatPanelEl.addEventListener('dragover', e => {
+  if (!hasDraggedFiles(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  chatPanelEl.classList.add('dragging');
+});
+chatPanelEl.addEventListener('dragleave', e => {
+  if (!e.relatedTarget || !chatPanelEl.contains(e.relatedTarget)) chatPanelEl.classList.remove('dragging');
+});
+chatPanelEl.addEventListener('drop', e => {
+  if (!hasDraggedFiles(e)) return;
+  e.preventDefault();
+  chatPanelEl.classList.remove('dragging');
+  addChatFiles(e.dataTransfer.files);
+});
 
 chatForm.addEventListener('submit', e => {
   e.preventDefault();
+  if (chatConverting > 0) return;
   const text = chatInput.value.trim();
-  if (!text) return;
+  if (!text && !pendingChat.length) return;
+  const imgs = pendingChat.slice();
+  if (!sendChat(text, imgs)) return;
   chatInput.value = '';
-  sendChat(text);
+  pendingChat = [];
+  renderChatPending();
 });
 
 promptForm.addEventListener('submit', e => {
@@ -2066,7 +2262,8 @@ function imgSrc(url) {
 
 function normImages(v) {
   if (!v) return [];
-  const arr = Array.isArray(v) ? v : Object.values(v);
+  if (typeof v === 'string') return [{ name: '', url: v }];
+  const arr = Array.isArray(v) ? v : (typeof v === 'object' && v.url ? [v] : Object.values(v));
   return arr.filter(Boolean).map(x =>
     typeof x === 'string' ? { name: '', url: x } : { name: x.name || '', url: x.url || '' }
   ).filter(im => !!im.url);
@@ -2232,6 +2429,20 @@ function openLightbox(key, idx) {
   lightbox.list = imgs;
   lightbox.index = Math.max(0, Math.min(idx, imgs.length - 1));
   lightbox.title = String(it.title || '');
+  lightbox.fallbackName = '';
+  lbEl.hidden = false;
+  drawLightbox();
+}
+
+/* 채팅 말풍선 사진 크게 보기 */
+function openChatLightbox(key, idx) {
+  const m = messages.find(x => x.key === key);
+  const imgs = m ? chatImagesOf(m) : [];
+  if (!imgs.length) return;
+  lightbox.list = imgs;
+  lightbox.index = Math.max(0, Math.min(idx, imgs.length - 1));
+  lightbox.title = [m.name || '게스트', timeStr(m.ts)].filter(Boolean).join(' · ');
+  lightbox.fallbackName = '채팅사진';
   lbEl.hidden = false;
   drawLightbox();
 }
@@ -2240,7 +2451,7 @@ function drawLightbox() {
   const im = lightbox.list[lightbox.index];
   if (!im) return;
   lbImgEl.src = imgSrc(im.url);
-  lbImgEl.alt = im.name || '자료 이미지';
+  lbImgEl.alt = im.name || '이미지 크게 보기';
   lbCounterEl.textContent = (lightbox.index + 1) + ' / ' + lightbox.list.length;
   lbCaptionEl.textContent = [lightbox.title, im.name].filter(Boolean).join(' · ');
   lbPrevEl.disabled = lightbox.index <= 0;
@@ -2264,7 +2475,7 @@ lbNextEl.addEventListener('click', () => stepLightbox(1));
 $('#lbClose').addEventListener('click', closeLightbox);
 lbDlEl.addEventListener('click', () => {
   const im = lightbox.list[lightbox.index];
-  if (im) saveImage(im.url, im.name);
+  if (im) saveImage(im.url, im.name || lightbox.fallbackName);
 });
 lbEl.addEventListener('click', e => { if (e.target === lbEl) closeLightbox(); });
 window.addEventListener('keydown', e => {

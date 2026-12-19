@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>조이 &amp; 뮤대리 오피스</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="styles.css?v=22">
+<link rel="stylesheet" href="styles.css?v=23">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏡</text></svg>">
 </head>
 <body>
@@ -61,8 +61,14 @@
         <div class="chat-list" id="chatList">
           <p class="empty">아직 대화가 없어요. 먼저 인사를 건네 볼까요? 🌿</p>
         </div>
+        <div class="chat-attach" id="chatAttach" hidden>
+          <div class="chat-thumbs" id="chatThumbs"></div>
+          <span class="chat-note" id="chatNote" hidden></span>
+        </div>
         <form class="chat-form" id="chatForm" autocomplete="off">
-          <input id="chatInput" type="text" maxlength="200" placeholder="메시지를 입력하고 Enter" aria-label="메시지 입력">
+          <label class="chat-photo-btn" for="chatFiles" role="button" tabindex="0" title="사진 첨부" aria-label="사진 첨부">📷</label>
+          <input id="chatFiles" class="sr-file" type="file" accept="image/*" multiple aria-label="사진 선택">
+          <input id="chatInput" type="text" maxlength="200" placeholder="메시지나 사진을 보내요" aria-label="메시지 입력">
           <button type="submit" class="send-btn" aria-label="보내기">보내기</button>
         </form>
       </section>
@@ -188,6 +194,6 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
