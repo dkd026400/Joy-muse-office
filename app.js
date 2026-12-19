@@ -85,6 +85,9 @@ const bgCanvas = document.createElement('canvas');
 const bgCtx = bgCanvas.getContext('2d');
 const wrapEl = $('#canvasWrap');
 const chatListEl = $('#chatList');
+const chatOlderEl = $('#chatOlder');
+const chatOlderBtn = $('#chatOlderBtn');
+const chatOlderDone = $('#chatOlderDone');
 const chatForm = $('#chatForm');
 const chatInput = $('#chatInput');
 const chatPanelEl = $('#panel-chat');
@@ -143,6 +146,8 @@ let users = {};
 const others = {};
 const bubbles = {};
 let messages = [];
+let olderExhausted = false;   /* 더 불러올 과거 대화가 없으면 true */
+let loadingOlder = false;     /* 과거 대화(60개) 조회 중 */
 let board = {};
 let boardCat = 'task';
 let archive = {};            /* /archive — { title, body, images:[{name,url}], by, uid, color, ts } */
@@ -1861,9 +1866,11 @@ function initFirebase() {
       setNet(connected, connected ? '실시간 연결됨' : '연결 끊김 · 재연결 중');
       if (connected && me.uid) attachPresence();
     });
-    db.ref('messages').limitToLast(60).on('child_added', snap => {
+    const liveMsgRef = db.ref('messages').limitToLast(60);
+    liveMsgRef.on('child_added', snap => {
       const m = snap.val();
       if (!m) return;
+      if (messages.some(x => x.key === snap.key)) return;
       messages.push({ key: snap.key, ...m });
       renderMessages();
       const bt = chatBubbleText(m.text, chatImagesOf(m).length);
@@ -1873,6 +1880,13 @@ function initFirebase() {
         bubbles[me.uid] = { text: bt, until: Date.now() + 5000 };
       }
     });
+    /* 처음 창이 60개보다 적으면 그보다 이전 대화는 없다 */
+    liveMsgRef.once('value').then(snap => {
+      if (snap.numChildren() < 60) {
+        olderExhausted = true;
+        updateChatOlderUI();
+      }
+    }).catch(() => {});
     db.ref('board').on('value', snap => {
       board = snap.val() || {};
       renderBoard();
@@ -1945,9 +1959,14 @@ function chatBubbleText(text, imgCount) {
   return imgCount ? ('📷 사진' + (imgCount > 1 ? ' ' + imgCount + '장' : '')) : '';
 }
 
-function renderMessages() {
+function renderMessages(opts) {
+  const o = opts || {};
+  const prevH = chatListEl.scrollHeight;
+  const prevT = chatListEl.scrollTop;
+  const wasAtBottom = prevH <= 0 || (prevH - prevT - chatListEl.clientHeight < 48);
   if (!messages.length) {
     chatListEl.innerHTML = '<p class="empty">아직 대화가 없어요. 먼저 인사를 건네 볼까요? 🌿</p>';
+    updateChatOlderUI();
     return;
   }
   const frag = document.createDocumentFragment();
@@ -1968,8 +1987,75 @@ function renderMessages() {
   }
   chatListEl.innerHTML = '';
   chatListEl.appendChild(frag);
-  chatListEl.scrollTop = chatListEl.scrollHeight;
+  if (o.preserveScroll) {
+    /* 위에 과거 대화를 붙였을 때 읽던 위치 유지 (점프 방지) */
+    setChatScroll(prevT + (chatListEl.scrollHeight - prevH));
+  } else if (wasAtBottom) {
+    chatListEl.scrollTop = chatListEl.scrollHeight;
+  } else {
+    /* 읽던 중 새 메시지가 와도 스크롤 위치 유지 */
+    setChatScroll(prevT);
+  }
+  updateChatOlderUI();
 }
+
+/* scroll-behavior:smooth 영향을 받지 않고 즉시 스크롤 */
+function setChatScroll(top) {
+  const prev = chatListEl.style.scrollBehavior;
+  chatListEl.style.scrollBehavior = 'auto';
+  chatListEl.scrollTop = Math.max(0, top);
+  chatListEl.style.scrollBehavior = prev;
+}
+
+/* ── 이전 대화 더 보기 (60개씩) ── */
+const OLDER_PAGE = 60;
+
+function updateChatOlderUI() {
+  if (!chatOlderEl) return;
+  if (!messages.length) { chatOlderEl.hidden = true; return; }
+  chatOlderEl.hidden = false;
+  if (olderExhausted) {
+    chatOlderBtn.hidden = true;
+    chatOlderDone.hidden = false;
+  } else {
+    chatOlderBtn.hidden = false;
+    chatOlderDone.hidden = true;
+    chatOlderBtn.disabled = loadingOlder;
+    chatOlderBtn.textContent = loadingOlder ? '불러오는 중…' : '이전 대화 더 보기 (60개씩)';
+  }
+}
+
+async function loadOlderMessages() {
+  if (loadingOlder || olderExhausted || !db) return;
+  const oldestKey = messages.reduce((a, m) => (m && m.key && (!a || m.key < a)) ? m.key : a, '');
+  if (!oldestKey) return;
+  loadingOlder = true;
+  updateChatOlderUI();
+  try {
+    const snap = await db.ref('messages').orderByKey().endBefore(oldestKey).limitToLast(OLDER_PAGE).once('value');
+    const older = [];
+    snap.forEach(ch => {
+      const m = ch.val();
+      if (m && typeof m === 'object') older.push({ key: ch.key, ...m });
+    });
+    const have = new Set(messages.map(m => m.key));
+    const fresh = older.filter(m => !have.has(m.key));
+    if (!fresh.length) {
+      olderExhausted = true;
+    } else {
+      messages = fresh.concat(messages);
+      if (older.length < OLDER_PAGE) olderExhausted = true;
+      renderMessages({ preserveScroll: true });
+    }
+  } catch (err) {
+    console.warn('[chat] 이전 대화 불러오기 실패', err);
+  } finally {
+    loadingOlder = false;
+    updateChatOlderUI();
+  }
+}
+
+if (chatOlderBtn) chatOlderBtn.addEventListener('click', loadOlderMessages);
 
 chatListEl.addEventListener('click', e => {
   const btn = e.target.closest('.msg-img');
