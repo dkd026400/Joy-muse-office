@@ -85,9 +85,6 @@ const bgCanvas = document.createElement('canvas');
 const bgCtx = bgCanvas.getContext('2d');
 const wrapEl = $('#canvasWrap');
 const chatListEl = $('#chatList');
-const chatOlderEl = $('#chatOlder');
-const chatOlderBtn = $('#chatOlderBtn');
-const chatOlderDone = $('#chatOlderDone');
 const chatForm = $('#chatForm');
 const chatInput = $('#chatInput');
 const chatPanelEl = $('#panel-chat');
@@ -149,6 +146,8 @@ let messages = [];
 let olderExhausted = false;   /* 더 불러올 과거 대화가 없으면 true */
 let loadingOlder = false;     /* 과거 대화(60개) 조회 중 */
 let chatStickBottom = true;   /* 채팅을 맨 아래에서 보고 있는지 (새 메시지 오면 따라 내려감) */
+let chatAutoOlderArmed = false; /* 사용자가 직접 위로 스크롤한 뒤에만 맨 위 자동 로딩 */
+let chatLastScrollTop = 0;      /* 직전 스크롤 위치 (초기 맨 아래 이동과 사용자 스크롤 구분) */
 let board = {};
 let boardCat = 'task';
 let archive = {};            /* /archive — { title, body, images:[{name,url}], by, uid, color, ts } */
@@ -1988,6 +1987,7 @@ function renderMessages(opts) {
   }
   chatListEl.innerHTML = '';
   chatListEl.appendChild(frag);
+  updateChatOlderUI();
   if (o.preserveScroll) {
     /* 위에 과거 대화를 붙였을 때 읽던 위치 유지 (점프 방지) */
     setChatScroll(prevT + (chatListEl.scrollHeight - prevH));
@@ -1997,11 +1997,18 @@ function renderMessages(opts) {
     /* 읽던 중 새 메시지가 와도 스크롤 위치 유지 */
     setChatScroll(prevT);
   }
-  updateChatOlderUI();
 }
 
+const CHAT_OLDER_TRIGGER = 40; /* 이 안으로 들어오면 이전 대화 60개 자동 로딩 */
 chatListEl.addEventListener('scroll', () => {
-  chatStickBottom = chatListEl.scrollHeight - chatListEl.scrollTop - chatListEl.clientHeight < 48;
+  const top = chatListEl.scrollTop;
+  chatStickBottom = chatListEl.scrollHeight - top - chatListEl.clientHeight < 48;
+  /* 위로 스크롤한 뒤에만 자동 로딩 (초기 맨 아래 이동·프로그램 스크롤은 무시) */
+  if (top < chatLastScrollTop - 1) chatAutoOlderArmed = true;
+  chatLastScrollTop = top;
+  if (chatAutoOlderArmed && top <= CHAT_OLDER_TRIGGER && !olderExhausted && !loadingOlder) {
+    loadOlderMessages();
+  }
 }, { passive: true });
 
 /* scroll-behavior:smooth 영향을 받지 않고 즉시 스크롤 */
@@ -2009,6 +2016,7 @@ function setChatScroll(top) {
   const prev = chatListEl.style.scrollBehavior;
   chatListEl.style.scrollBehavior = 'auto';
   chatListEl.scrollTop = Math.max(0, top);
+  chatLastScrollTop = chatListEl.scrollTop;
   chatListEl.style.scrollBehavior = prev;
 }
 
@@ -2016,18 +2024,22 @@ function setChatScroll(top) {
 const OLDER_PAGE = 60;
 
 function updateChatOlderUI() {
-  if (!chatOlderEl) return;
-  if (!messages.length) { chatOlderEl.hidden = true; return; }
-  chatOlderEl.hidden = false;
-  if (olderExhausted) {
-    chatOlderBtn.hidden = true;
-    chatOlderDone.hidden = false;
-  } else {
-    chatOlderBtn.hidden = false;
-    chatOlderDone.hidden = true;
-    chatOlderBtn.disabled = loadingOlder;
-    chatOlderBtn.textContent = loadingOlder ? '불러오는 중…' : '이전 대화 더 보기 (60개씩)';
+  const has = messages.length > 0;
+  const showLoading = has && loadingOlder;
+  const showDone = has && !loadingOlder && olderExhausted;
+  let el = chatListEl.querySelector('.chat-older-inline');
+  if (!showLoading && !showDone) {
+    if (el) el.remove();
+    return;
   }
+  if (!el) {
+    el = document.createElement('div');
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    chatListEl.prepend(el);
+  }
+  el.className = 'chat-older-inline ' + (showLoading ? 'is-loading' : 'is-done');
+  el.textContent = showLoading ? '이전 대화 불러오는 중…' : '대화의 시작이에요';
 }
 
 async function loadOlderMessages() {
@@ -2050,6 +2062,7 @@ async function loadOlderMessages() {
     } else {
       messages = fresh.concat(messages);
       if (older.length < OLDER_PAGE) olderExhausted = true;
+      loadingOlder = false;
       renderMessages({ preserveScroll: true });
     }
   } catch (err) {
@@ -2059,8 +2072,6 @@ async function loadOlderMessages() {
     updateChatOlderUI();
   }
 }
-
-if (chatOlderBtn) chatOlderBtn.addEventListener('click', loadOlderMessages);
 
 chatListEl.addEventListener('click', e => {
   const btn = e.target.closest('.msg-img');
