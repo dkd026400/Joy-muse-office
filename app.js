@@ -148,6 +148,7 @@ const bubbles = {};
 let messages = [];
 let olderExhausted = false;   /* 더 불러올 과거 대화가 없으면 true */
 let loadingOlder = false;     /* 과거 대화(60개) 조회 중 */
+let chatStickBottom = true;   /* 채팅을 맨 아래에서 보고 있는지 (새 메시지 오면 따라 내려감) */
 let board = {};
 let boardCat = 'task';
 let archive = {};            /* /archive — { title, body, images:[{name,url}], by, uid, color, ts } */
@@ -1963,7 +1964,7 @@ function renderMessages(opts) {
   const o = opts || {};
   const prevH = chatListEl.scrollHeight;
   const prevT = chatListEl.scrollTop;
-  const wasAtBottom = prevH <= 0 || (prevH - prevT - chatListEl.clientHeight < 48);
+  const wasAtBottom = chatStickBottom || prevH <= 0 || (prevH - prevT - chatListEl.clientHeight < 48);
   if (!messages.length) {
     chatListEl.innerHTML = '<p class="empty">아직 대화가 없어요. 먼저 인사를 건네 볼까요? 🌿</p>';
     updateChatOlderUI();
@@ -1991,13 +1992,17 @@ function renderMessages(opts) {
     /* 위에 과거 대화를 붙였을 때 읽던 위치 유지 (점프 방지) */
     setChatScroll(prevT + (chatListEl.scrollHeight - prevH));
   } else if (wasAtBottom) {
-    chatListEl.scrollTop = chatListEl.scrollHeight;
+    setChatScroll(chatListEl.scrollHeight);
   } else {
     /* 읽던 중 새 메시지가 와도 스크롤 위치 유지 */
     setChatScroll(prevT);
   }
   updateChatOlderUI();
 }
+
+chatListEl.addEventListener('scroll', () => {
+  chatStickBottom = chatListEl.scrollHeight - chatListEl.scrollTop - chatListEl.clientHeight < 48;
+}, { passive: true });
 
 /* scroll-behavior:smooth 영향을 받지 않고 즉시 스크롤 */
 function setChatScroll(top) {
