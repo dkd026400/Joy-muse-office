@@ -393,7 +393,7 @@ def card5():
     pill(c, ML + 28, wy0 + 42, "공고가 나와야 확정", WHITE, TERRA, size=22, pad=16, h=38)
     c.tracked((ML + 28, wy0 + 90), "기준일·신청 기간은 아직 몰라요", F("b", 40), TERRA_D, track=-1.2)
 
-    strip_dark(c, wy1 + 20, 74, "금액도 바뀔 수 있어요 · 당진 30만 → 17만 원", icon="📌",
+    strip_dark(c, wy1 + 20, 74, "추진·의결 금액이 달라질 수 있어요 · 당진 30만→17만 원", icon="📌",
                bg=SAGE_D, fg=WHITE, size=25, r=18, min_size=18, tag="c5-strip")
     c.save(os.path.join(OUT, "card-5.png"))
 
@@ -432,7 +432,7 @@ def card6():
     emoji(c, "⏰", ML + 44, ny1 + 35, 26)
     put(c, "c6-note2", ML + 78, ny1 + 34, "강릉시 10만 원 · 12/31 오후 6시 마감", MR - ML - 100, 26, 19, TERRA_D, "b", anchor="lm", track=-0.5)
 
-    strip_dark(c, ny1 + 70 + 18, 76, "사용 기한 지나면 잔액 환수 · 기한 꼭 메모!", icon="📌",
+    strip_dark(c, ny1 + 70 + 18, 76, "사용 기한 지나면 못 써요 · 기한 꼭 메모!", icon="📌",
                bg=SAGE_D, fg=WHITE, size=25, r=18, min_size=18, tag="c6-strip")
     c.save(os.path.join(OUT, "card-6.png"))
 
