@@ -332,12 +332,12 @@ def card5():
     w = tag_pill(c, ML + 26, by0 + 32, "기존 이용 가구", WHITE, TERRA, size=18, pad=14, h=32)
     c.text((ML + 26 + w + 12, by0 + 32), "2027년 1월 소득·재산 재판정", F("sb", 20), TERRA_D, anchor="lm")
     c.tracked((ML + 26, by0 + 54), "결과 나오기 전까지 1월 말까지", F("b", 34), INK, track=-1.0)
-    c.tracked((ML + 26, by0 + 96), "지난해 기준이 그대로 적용돼요", F("b", 34), TERRA_D, track=-1.0)
+    c.tracked((ML + 26, by0 + 96), "지난해 판정 기준이 그대로 적용돼요", F("b", 34), TERRA_D, track=-1.0)
     tf(c, "c5-box-sub", ML + 26, by0 + 150, "결과가 나오면 아이돌봄 누리집에서 내 유형·본인부담금을 확인해 보세요", MR - ML - 52, 18, 12, INK_SOFT, "sb", anchor="lm", track=-0.3)
 
     strip(c, 718, 50, "⏰", "정부지원 시간: 시간제 연 960시간 · 한부모·조손·장애부모·청소년부모 1,080시간", SAGE_XL, SAGE_D, size=18, min_size=12, tag="c5-hour")
     strip(c, 774, 50, "📞", "아이돌봄 누리집 1577-8136 · 서비스제공기관 1577-2514", SAGE_XL, SAGE_D, size=19, min_size=13, tag="c5-call")
-    strip(c, 830, 50, "📌", "재판정 일정·세부 지침은 아직 안내 전 — 누리집 공지·주민센터 확인", WHITE, INK, size=19, min_size=13, tag="c5-notice")
+    strip(c, 830, 50, "📌", "기존 이용 가구도 1월 재판정 신청 필수 — 마감은 주소지 주민센터 확인", WHITE, INK, size=19, min_size=13, tag="c5-notice")
     bottom_tip(c, "성평등가족부 아이돌봄지원과 02-2100-6363", size=21)
     c.save(os.path.join(OUT, "card-5.png"))
 
