@@ -171,7 +171,7 @@ def card1():
     lines = [
         ("1", "임신 중에는 인슐린이 일을 잘 안 해요(인슐린 저항성)"),
         ("2", "몸이 인슐린을 충분히 못 만들면 혈당이 높아져요"),
-        ("3", "임신 24~28주에 모든 산모가 선별검사를 받아요"),
+        ("3", "임신 24~28주에 모든 산모가 검사를 받아요"),
     ]
     for i, (num, t) in enumerate(lines):
         yy = sy0 + 68 + i * 44
@@ -209,22 +209,23 @@ def card2():
     tf(c, "c2-high2", x0 + 22, py0 + 126, "정상이면 24~28주에 다시 검사해요", pw - 44, 18, 12, INK, "sb", anchor="lm", track=-0.3)
 
     # 고위험군 목록
-    ly0, ly1 = 518, 760
+    ly0, ly1 = 512, 776
     panel(c, ML, ly0, MR, ly1, r=16)
-    c.text((ML + 26, ly0 + 30), "이런 경우엔 미리 검사해 봐요", F("b", 22), INK, anchor="lm")
+    c.text((ML + 26, ly0 + 28), "이런 경우엔 미리 검사해 봐요", F("b", 22), INK, anchor="lm")
     items = [
         "이전 임신에서 임신성 당뇨를 진단받았어요",
         "직계 가족 중에 당뇨병이 있어요",
         "임신 전 비만이거나 혈당 이상이 있었어요",
         "이전에 4kg 이상 거대아를 낳았어요",
+        "원인 없이 사산·조산·유산한 적이 있어요",
     ]
     for i, t in enumerate(items):
-        yy = ly0 + 74 + i * 42
+        yy = ly0 + 66 + i * 40
         c.circle(ML + 44, yy, 5, fill=TERRA)
         tf(c, f"c2-item{i}", ML + 62, yy, t, MR - ML - 100, 21, 13, INK, "sb", anchor="lm", track=-0.4)
 
-    strip(c, 776, 54, "👯", "쌍둥이 이상 다태임신도 임신성 당뇨가 더 흔해요", TERRA_L, TERRA_D, size=21, min_size=13, tag="c2-twins")
-    strip(c, 842, 54, "📌", "고위험군이면 첫 진료 때부터 혈당 검사를 해요", SAGE_XL, SAGE_D, size=20, min_size=13, tag="c2-first")
+    strip(c, 788, 52, "👯", "쌍둥이 이상 다태임신도 임신성 당뇨가 더 흔해요", TERRA_L, TERRA_D, size=21, min_size=13, tag="c2-twins")
+    strip(c, 850, 52, "📌", "고위험군이면 첫 진료 때부터 혈당 검사를 해요", SAGE_XL, SAGE_D, size=20, min_size=13, tag="c2-first")
 
     bottom_tip(c, "조기 검사가 정상이어도 24~28주에 다시 검사해요", size=22)
     c.save(os.path.join(OUT, "card-2.png"))
@@ -250,7 +251,7 @@ def card3():
     tw = (MR - ML - 16) / 2
     # 100g
     x0 = ML
-    panel(c, x0, ty0, x0 + tw, 790, r=16)
+    panel(c, x0, ty0, x0 + tw, 746, r=16)
     c.rrect((x0, ty0, x0 + tw, ty0 + 9), 4, fill=TERRA)
     tag_pill(c, x0 + 20, ty0 + 40, "100g 정밀검사", WHITE, TERRA, size=19, pad=14, h=32)
     tf(c, "c3-100-sub", x0 + 20, ty0 + 72, "2단계 · 0시간부터 3시간까지", tw - 34, 17, 12, INK_MUTE, "sb", anchor="lm", track=-0.2)
@@ -267,7 +268,7 @@ def card3():
 
     # 75g
     x0 = ML + tw + 16
-    panel(c, x0, ty0, x0 + tw, 790, r=16)
+    panel(c, x0, ty0, x0 + tw, 746, r=16)
     c.rrect((x0, ty0, x0 + tw, ty0 + 9), 4, fill=SAGE_D)
     tag_pill(c, x0 + 20, ty0 + 40, "75g 검사", WHITE, SAGE_D, size=19, pad=14, h=32)
     tf(c, "c3-75-sub", x0 + 20, ty0 + 72, "1단계 · 0시간부터 2시간까지", tw - 34, 17, 12, INK_MUTE, "sb", anchor="lm", track=-0.2)
@@ -285,10 +286,11 @@ def card3():
     c.text((x0 + tw - 36, yy), "검사 안 해요", F("sb", 18), INK_MUTE, anchor="rm")
     tf(c, "c3-75-note", x0 + 20, ty0 + 322, "3개 중 1개 이상 넘으면 임신성 당뇨", tw - 34, 19, 13, SAGE_D, "b", anchor="lm", track=-0.4)
 
-    strip(c, 806, 50, "🏥", "병원에 따라 100g(2단계) 또는 75g(1단계) 검사를 골라요", SAGE_XL, SAGE_D, size=19, min_size=12, tag="c3-choose")
-    strip(c, 862, 50, "📌", "50g 선별에서 기준을 넘어도 확정은 아니에요", WHITE, INK, size=19, min_size=12, tag="c3-not")
+    strip(c, 760, 50, "🏥", "병원에 따라 100g(2단계) 또는 75g(1단계) 검사를 골라요", SAGE_XL, SAGE_D, size=19, min_size=12, tag="c3-choose")
+    strip(c, 816, 50, "📌", "50g 선별에서 기준을 넘어도 확정은 아니에요", WHITE, INK, size=19, min_size=12, tag="c3-not")
+    strip(c, 872, 50, "✅", "수치는 병원마다 기준이 조금 다를 수 있어요", WHITE, INK_SOFT, size=19, min_size=12, tag="c3-diff")
 
-    bottom_tip(c, "수치는 병원마다 기준이 조금 다를 수 있어요", size=22)
+    bottom_tip(c, "표 수치는 진단 기준이고, 정상은 그 미만이에요", y=936, size=22)
     c.save(os.path.join(OUT, "card-3.png"))
 
 
@@ -312,18 +314,23 @@ def card4():
     c.text((col2, ty0 + 32), "100g·75g 정밀검사", F("b", 23), MUSTARD, anchor="lm")
 
     rows = [
-        ("금식", "필요 없어요", "최소 8시간 금식"),
-        ("언제 마셔요", "식사 여부 상관없이", "공복에 마셔요"),
-        ("채혈 횟수", "1시간 후 1번", "0·1·2·3시간 (75g은 3번)"),
-        ("검사 전 식사", "평소 식사 그대로", "평소 식사 그대로"),
+        ("금식", "필요 없어요", ["전날부터 최소 8시간 금식"]),
+        ("언제 마셔요", "식사 여부 상관없이", ["공복에 마셔요"]),
+        ("채혈 횟수", "1시간 후 1번", ["100g은 0·1·2·3시간 4번", "75g은 0·1·2시간 3번"]),
+        ("검사 3일 전까지", "평소 식사 그대로", ["평소 식사 그대로"]),
     ]
-    for i, (label, v1, v2) in enumerate(rows):
+    for i, (label, v1, v2lines) in enumerate(rows):
         ry = ty0 + 62 + i * 85
         if i % 2 == 1:
             c.rect((ML + 1, ry, MR - 1, ry + 85), (250, 247, 240))
-        c.text((col0 + 8, ry + 43), label, F("b", 20), SAGE_D, anchor="lm")
+        tf(c, f"c4-label-{i}", col0 + 8, ry + 43, label, col1 - col0 - 14, 20, 13, SAGE_D, "b", anchor="lm")
         tf(c, f"c4-v1-{i}", col1, ry + 43, v1, col2 - col1 - 16, 22, 14, INK, "sb", anchor="lm", track=-0.4)
-        tf(c, f"c4-v2-{i}", col2, ry + 43, v2, MR - col2 - 20, 22, 14, TERRA if i == 0 else INK, "b" if i == 0 else "sb", anchor="lm", track=-0.4)
+        if len(v2lines) == 1:
+            tf(c, f"c4-v2-{i}", col2, ry + 43, v2lines[0], MR - col2 - 20, 22, 14,
+               TERRA if i == 0 else INK, "b" if i == 0 else "sb", anchor="lm", track=-0.4)
+        else:
+            for j, ln in enumerate(v2lines):
+                tf(c, f"c4-v2-{i}-{j}", col2, ry + 29 + j * 29, ln, MR - col2 - 20, 20, 13, INK, "sb", anchor="lm", track=-0.4)
         if i > 0:
             c.line([(ML + 16, ry), (MR - 16, ry)], BORDER_L, 1.5)
 
@@ -336,7 +343,7 @@ def card4():
     tf(c, "c4-warn1", ML + 28, wy0 + 82, "며칠 전부터 굶거나 탄수화물을 끊으면 안 돼요", MR - ML - 56, 26, 17, WHITE, "b", anchor="lm", track=-0.6)
     tf(c, "c4-warn2", ML + 28, wy0 + 120, "검사 3일 전까지는 평소처럼 식사하고 활동해요", MR - ML - 56, 20, 14, (255, 226, 220), "sb", anchor="lm", track=-0.4)
 
-    strip(c, 898, 52, "💧", "검사 전날 밤부터 공복이면 물만 마셔도 돼요", SAGE_XL, SAGE_D, size=20, min_size=13, tag="c4-water")
+    strip(c, 898, 52, "💧", "100g·75g은 전날부터 공복, 검사 중 생수는 마셔도 돼요", SAGE_XL, SAGE_D, size=20, min_size=13, tag="c4-water")
     bottom_tip(c, "검사 전 식사 지침은 병원 안내를 먼저 확인해요", y=956, size=21)
     c.save(os.path.join(OUT, "card-4.png"))
 
@@ -366,7 +373,7 @@ def card5():
     # 관리법 3가지
     my0 = 458
     items = [
-        ("1", "식사 조절", "3끼와 간식을 나눠서 규칙적으로, 단 음식과 단 간식은 줄여요"),
+        ("1", "식사 조절", "3끼와 간식을 나눠 규칙적으로 식사해요"),
         ("2", "가벼운 운동", "식사 후 10~15분 걷기, 주 5회 30분 정도 산책이 좋아요"),
         ("3", "혈당 측정·진료", "하루 4~7회 자가측정 · 식사·운동으로 안 되면 인슐린으로 도와요"),
     ]
@@ -395,7 +402,7 @@ def card6():
     items = [
         ("1", "검사 종류·금식 확인", "50g인지 100g·75g인지, 언제부터 금식인지 병원에 물어봐요"),
         ("2", "평소 식사 그대로", "며칠 전부터 굶거나 탄수화물을 끊지 않아요"),
-        ("3", "검사 당일 준비", "100g·75g은 8시간 공복, 물은 OK · 시약 마신 뒤 앉아서 대기"),
+        ("3", "검사 당일 준비", "100g·75g은 최소 8시간 공복, 물은 OK · 병원 안내 따르기"),
     ]
     ry0, rh, gap = 306, 150, 14
     for i, (num, t1, t2) in enumerate(items):
