@@ -426,11 +426,11 @@ def card6():
     put(c, "c6-note1", ML + 78, ny0 + 32, "서울·경기도 등은 확인된 곳 없음", MR - ML - 100, 27, 20, INK, "b", anchor="lm", track=-0.6)
     put(c, "c6-note1b", ML + 78, ny0 + 66, "없는 게 아니라, 확인된 게 없다는 뜻이에요", MR - ML - 100, 21, 16, INK_SOFT, "sb", anchor="lm", track=-0.3)
 
-    # 주의 박스 2 — 강릉 마감
+    # 주의 박스 2 — 강릉 마감(2026-12-31 18:00 완료)
     ny1 = ny0 + 92 + 10
     c.rrect((ML, ny1, MR, ny1 + 70), 20, fill=TERRA_L)
     emoji(c, "⏰", ML + 44, ny1 + 35, 26)
-    put(c, "c6-note2", ML + 78, ny1 + 34, "강릉시 10만 원 · 12/31 오후 6시 마감", MR - ML - 100, 26, 19, TERRA_D, "b", anchor="lm", track=-0.5)
+    put(c, "c6-note2", ML + 78, ny1 + 34, "강릉시 10만 원 · 12/31 오후 6시 마감됐어요", MR - ML - 100, 26, 19, TERRA_D, "b", anchor="lm", track=-0.5)
 
     strip_dark(c, ny1 + 70 + 18, 76, "사용 기한 지나면 못 써요 · 기한 꼭 메모!", icon="📌",
                bg=SAGE_D, fg=WHITE, size=25, r=18, min_size=18, tag="c6-strip")
