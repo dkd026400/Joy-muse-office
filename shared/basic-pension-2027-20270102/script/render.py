@@ -189,7 +189,7 @@ def strip_dark(c, y, h, parts, icon=None, bg=SAGE_D, fg=WHITE, size=28, r=18, mi
 def card1():
     c = Canvas(bg=CREAM)
     chrome(c, 1)
-    y = head(c, "💰", "2027년 기초연금 · 2027년 1월 1일 기준", "2027년 기초연금,", "4월부터 이렇게 달라져요", s1=42, s2=56)
+    y = head(c, "💰", "2027년 기초연금 · 1월 1일 기준", "2027년 기초연금,", "4월부터 이렇게 달라져요", s1=42, s2=56)
 
     # 히어로
     hy0, hy1 = y + 12, y + 12 + 122
@@ -369,7 +369,7 @@ def card5():
     put(c, "c5-n1", ML + 78, ny0 + 32, "법 개정이 늦어지면 현행법대로 물가 2.7% 반영", MR - ML - 100, 24, 17, INK, "b", anchor="lm", track=-0.4)
     put(c, "c5-n2", ML + 78, ny0 + 70, "1월부터 35만 9,140원이 될 수도 있어요", MR - ML - 100, 22, 16, TERRA_D, "b", anchor="lm", track=-0.4)
 
-    strip_dark(c, ny0 + 104 + 16, 72, "2027년 기준연금액·선정기준액 고시는 1월 1일 기준 아직 전이에요", icon="📌",
+    strip_dark(c, ny0 + 104 + 16, 72, "2027년 기준연금액·선정기준액은 1월 1일 기준 아직 고시 전이에요", icon="📌",
                bg=SAGE_D, fg=WHITE, size=24, r=18, min_size=17, tag="c5-strip")
     c.text((ML, 1002), "1~3월 금액은 2027년 예산 기준 · 4월부터는 국회 통과 전 개정안 기준", F("m", 19), INK_MUTE)
     c.save(os.path.join(OUT, "card-5.png"))
