@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 2027 정미년 새해 인사 카드 6장 — AI 일러스트 배경(글자 없음) + Pillow 한글 문구 오버레이
-- 배경: script/bg/raw-1..6.png (2027-01-02 일러스트 전면 교체본 — images 명령으로 생성, 1024×1024)
+- 배경: script/bg/raw-1..6.png (2027-01-02 2차 교체본 — images 명령으로 생성, 1024×1024 · card-1·3·4·5·6 새 일러스트, card-2는 기존 양 일러스트 그대로 유지)
 - 출력: card-1.png ~ card-6.png, preview.png (1080×1080, 워터마크·로고 없음)
 - 폰트: Noto Serif CJK KR Regular (명조 · 헤드라인/숫자) + Gmarket Sans Medium (작은 서브 문구)
 """
@@ -27,25 +27,25 @@ IVORY = (255, 251, 242)
 # veil : (높이, 최대 알파 0~1, 감쇠 지수) — 상단을 은은하게 밝히는 아이보리 그라데이션
 # dark : True면 밝은 글자(어두운 풍경 카드) — 2027-01-02 교체 후 6장 모두 밝은 배경이라 dark=False
 CARDS = [
-    dict(n=1, lines=["첫 아침 해를 빌려", "인사드려요"],
+    dict(n=1, lines=["올 한 해도", "웃을 일만 가득하시길"],
          sub="정미년 새해 복 많이 받으세요", size=64,
          accent=ACCENT, ink=INK, muted=MUTED, ext=40, veil=None, dark=False),
     dict(n=2, lines=["복도 돈도 양처럼", "몽글몽글 불려 보자"],
          sub="2027 정미년, 새해 복 많이 받아!", size=62,
          accent=ACCENT, ink=INK, muted=MUTED, ext=0, veil=None, dark=False),
-    dict(n=3, lines=["아프지 말고", "오래오래 곁에 계셔 주세요"],
+    dict(n=3, lines=["건강이 제일이에요", "올해도 행복하게 함께해요"],
          sub="정미년 새해 복 많이 받으세요", size=60,
-         accent=ACCENT, ink=INK, muted=MUTED, ext=110, veil=None, dark=False),
-    dict(n=4, lines=["가정에도 일터에도", "기쁜 일만 가득하시길"],
-         sub="정미년 새해 복 많이 받으세요", size=62,
-         accent=ACCENT, ink=INK, muted=MUTED, ext=70, veil=None, dark=False),
-    dict(n=5, lines=["아이를 따뜻하게 살펴 주셔서", "감사했습니다"],
-         sub="정미년 새해 복 많이 받으세요", size=58,
          accent=ACCENT, ink=INK, muted=MUTED, ext=0, veil=None, dark=False),
-    dict(n=6, lines=["아무 일 아닌 날에도", "미소가 번지는 한 해"],
+    dict(n=4, lines=["함께해서 든든했어요", "새해엔 더 크게 빛나시길"],
          sub="정미년 새해 복 많이 받으세요", size=62,
+         accent=ACCENT, ink=INK, muted=MUTED, ext=40, veil=None, dark=False),
+    dict(n=5, lines=["마음 써 주신 덕분에", "따뜻한 한 해였어요"],
+         sub="정미년 새해 복 많이 받으세요", size=64,
+         accent=ACCENT, ink=INK, muted=MUTED, ext=0, veil=None, dark=False),
+    dict(n=6, lines=["서두르지 않아도 괜찮아", "올해는 다 잘 될 거야"],
+         sub="정미년 새해 복 많이 받아!", size=60,
          accent=ACCENT, ink=INK, muted=MUTED,
-         ext=0, veil=None, dark=False),
+         ext=40, veil=None, dark=False),
 ]
 
 
