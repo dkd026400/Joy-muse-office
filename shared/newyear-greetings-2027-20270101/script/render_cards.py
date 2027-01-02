@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 2027 정미년 새해 인사 카드 6장 — AI 일러스트 배경(글자 없음) + Pillow 한글 문구 오버레이
-- 배경: downloads/_work_newyear2027/bg/raw-1..6.png (images 명령으로 생성, 1024×1024)
+- 배경: script/bg/raw-1..6.png (2027-01-02 일러스트 전면 교체본 — images 명령으로 생성, 1024×1024)
 - 출력: card-1.png ~ card-6.png, preview.png (1080×1080, 워터마크·로고 없음)
 - 폰트: Noto Serif CJK KR Regular (명조 · 헤드라인/숫자) + Gmarket Sans Medium (작은 서브 문구)
 """
@@ -13,7 +13,7 @@ S = 2                       # 슈퍼샘플링 배율
 W = H = 1080
 HERE = os.path.dirname(os.path.abspath(__file__))
 BG_DIR = os.path.join(HERE, "bg")
-OUT_DIR = HERE
+OUT_DIR = os.path.dirname(HERE)
 SERIF = "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.ttf"
 SANS_M = os.path.join(HERE, "fonts", "GmarketSansMedium.ttf")
 
@@ -25,7 +25,7 @@ IVORY = (255, 251, 242)
 # 카드별 설정 ------------------------------------------------------------
 # ext  : 위쪽 하늘/여백을 늘리려고 아래를 살짝 잘라내는 픽셀(원본 1024 기준), 반사 확장
 # veil : (높이, 최대 알파 0~1, 감쇠 지수) — 상단을 은은하게 밝히는 아이보리 그라데이션
-# dark : True면 밝은 글자(밤 풍경 카드)
+# dark : True면 밝은 글자(어두운 풍경 카드) — 2027-01-02 교체 후 6장 모두 밝은 배경이라 dark=False
 CARDS = [
     dict(n=1, lines=["첫 아침 해를 빌려", "인사드려요"],
          sub="정미년 새해 복 많이 받으세요", size=64,
@@ -44,8 +44,8 @@ CARDS = [
          accent=ACCENT, ink=INK, muted=MUTED, ext=0, veil=None, dark=False),
     dict(n=6, lines=["아무 일 아닌 날에도", "미소가 번지는 한 해"],
          sub="정미년 새해 복 많이 받으세요", size=62,
-         accent=(242, 210, 146), ink=(252, 245, 231), muted=(238, 227, 205),
-         ext=0, veil=None, dark=True, dark_veil=(430, 0.30, 1.3)),
+         accent=ACCENT, ink=INK, muted=MUTED,
+         ext=0, veil=None, dark=False),
 ]
 
 
