@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-2027 정미년 새해 인사 카드 6장 — AI 일러스트 배경(글자 없음) + Pillow 한글 문구 오버레이
-- 배경: script/bg/raw-1..6.png (2027-01-02 2차 교체본 — images 명령으로 생성, 1024×1024 · card-1·3·4·5·6 새 일러스트, card-2는 기존 양 일러스트 그대로 유지)
+2027 정미년 새해 인사 카드 6장 (v4 — 귀여운 캐주얼 스타일)
+- 배경: script/bg/raw-1..6.png (2027-01-02 v4 — images 명령으로 생성한 귀엽고 동글동글한 캐주얼 수채화 일러스트, 글자 없음)
 - 출력: card-1.png ~ card-6.png, preview.png (1080×1080, 워터마크·로고 없음)
-- 폰트: Noto Serif CJK KR Regular (명조 · 헤드라인/숫자) + Gmarket Sans Medium (작은 서브 문구)
+- 폰트: Jua (헤드라인·연도 — 동글동글 귀여운 캐주얼 폰트) + NanumSquareRound Bold (서브 문구)
+- 모든 텍스트 가로 중앙정렬(x = W/2)
 """
+import math
 import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -14,38 +16,36 @@ W = H = 1080
 HERE = os.path.dirname(os.path.abspath(__file__))
 BG_DIR = os.path.join(HERE, "bg")
 OUT_DIR = os.path.dirname(HERE)
-SERIF = "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.ttf"
-SANS_M = os.path.join(HERE, "fonts", "GmarketSansMedium.ttf")
+FONT_MAIN = os.path.join(HERE, "fonts", "Jua-Regular.ttf")
+FONT_SUB = os.path.join(HERE, "fonts", "NanumSquareRoundB.ttf")
 
 INK = (66, 54, 44)
-ACCENT = (165, 72, 58)
-MUTED = (126, 110, 92)
+ACCENT = (184, 84, 68)
+MUTED = (132, 110, 90)
 IVORY = (255, 251, 242)
 
 # 카드별 설정 ------------------------------------------------------------
-# ext  : 위쪽 하늘/여백을 늘리려고 아래를 살짝 잘라내는 픽셀(원본 1024 기준), 반사 확장
+# ext  : 위쪽 여백을 늘리려고 아래를 살짝 잘라내는 픽셀(원본 1024 기준), 반사 확장
 # veil : (높이, 최대 알파 0~1, 감쇠 지수) — 상단을 은은하게 밝히는 아이보리 그라데이션
-# dark : True면 밝은 글자(어두운 풍경 카드) — 2027-01-02 교체 후 6장 모두 밝은 배경이라 dark=False
 CARDS = [
     dict(n=1, lines=["올 한 해도", "웃을 일만 가득하시길"],
-         sub="정미년 새해 복 많이 받으세요", size=64,
-         accent=ACCENT, ink=INK, muted=MUTED, ext=40, veil=None, dark=False),
+         sub="정미년 새해 복 많이 받으세요", size=68,
+         ext=28, veil=(300, 0.35, 1.2)),
     dict(n=2, lines=["복도 돈도 양처럼", "몽글몽글 불려 보자"],
-         sub="2027 정미년, 새해 복 많이 받아!", size=62,
-         accent=ACCENT, ink=INK, muted=MUTED, ext=0, veil=None, dark=False),
+         sub="2027 정미년, 새해 복 많이 받아!", size=64,
+         ext=0, veil=(300, 0.30, 1.2)),
     dict(n=3, lines=["건강이 제일이에요", "올해도 행복하게 함께해요"],
-         sub="정미년 새해 복 많이 받으세요", size=60,
-         accent=ACCENT, ink=INK, muted=MUTED, ext=0, veil=None, dark=False),
+         sub="정미년 새해 복 많이 받으세요", size=58,
+         ext=0, veil=(300, 0.35, 1.2)),
     dict(n=4, lines=["함께해서 든든했어요", "새해엔 더 크게 빛나시길"],
-         sub="정미년 새해 복 많이 받으세요", size=62,
-         accent=ACCENT, ink=INK, muted=MUTED, ext=40, veil=None, dark=False),
+         sub="정미년 새해 복 많이 받으세요", size=60,
+         ext=0, veil=(300, 0.35, 1.2)),
     dict(n=5, lines=["마음 써 주신 덕분에", "따뜻한 한 해였어요"],
          sub="정미년 새해 복 많이 받으세요", size=64,
-         accent=ACCENT, ink=INK, muted=MUTED, ext=0, veil=None, dark=False),
+         ext=0, veil=(300, 0.30, 1.2)),
     dict(n=6, lines=["서두르지 않아도 괜찮아", "올해는 다 잘 될 거야"],
-         sub="정미년 새해 복 많이 받아!", size=60,
-         accent=ACCENT, ink=INK, muted=MUTED,
-         ext=40, veil=None, dark=False),
+         sub="정미년 새해 복 많이 받아!", size=58,
+         ext=0, veil=(320, 0.55, 1.1)),
 ]
 
 
@@ -53,16 +53,26 @@ def F(path, size):
     return ImageFont.truetype(path, max(1, int(round(size * S))))
 
 
+def fit_size(path, text, start, max_w=860, min_size=30):
+    size = start
+    while size > min_size:
+        f = F(path, size)
+        if f.getlength(text) / S <= max_w:
+            break
+        size -= 1
+    return size
+
+
 def tracked_w(s, font, track):
     return (sum(font.getlength(ch) for ch in s) + track * S * (len(s) - 1)) / S
 
 
-def draw_tracked(d, xy, s, font, fill, track=0.0, anchor="ma"):
-    """자간 지원 텍스트. anchor: 'ma'(가운데 정렬, 위 기준) / 'mm' / 'la'"""
+def draw_tracked(d, xy, s, font, fill, track=0.0, anchor="mm"):
+    """자간 지원 텍스트. anchor 가로: 'm'(가운데) / 'l'(왼쪽) / 'r'(오른쪽)"""
     widths = [font.getlength(ch) for ch in s]
     total = sum(widths) + track * S * (len(s) - 1)
     x = xy[0] * S
-    if anchor[0] == "c":
+    if anchor[0] == "m":
         x = x - total / 2
     elif anchor[0] == "r":
         x = x - total
@@ -74,21 +84,33 @@ def draw_tracked(d, xy, s, font, fill, track=0.0, anchor="ma"):
     return total / S
 
 
+def heart_points(cx, cy, size, n=96):
+    """하트 외곽선 점들 (cx, cy 중심, size = 대략적인 높이)"""
+    pts = []
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        # y는 위가 양수 → 화면 좌표는 아래가 커지므로 부호 반대로
+        pts.append((cx + x * size / 32.0, cy - y * size / 32.0))
+    return pts
+
+
 def load_bg(n, ext):
     """AI 배경을 1080×1080으로. ext>0이면 위쪽 여백을 반사 확장하고 아래를 그만큼 잘라낸다."""
     im = Image.open(os.path.join(BG_DIR, f"raw-{n}.png")).convert("RGB")
     im = im.resize((1024, 1024), Image.LANCZOS)
     if ext > 0:
         arr = np.asarray(im).astype(np.float32)
-        top = arr[:ext][::-1]                      # 위쪽 ext행 반사
-        kept = arr[: 1024 - ext]                   # 아래 ext행은 잘라냄
-        # 이음매를 부드럽게 (반사 끝 6행 페이드)
-        new = np.concatenate([top, kept], axis=0)  # 1024행
+        top = arr[:ext][::-1]
+        kept = arr[: 1024 - ext]
+        new = np.concatenate([top, kept], axis=0)
         im = Image.fromarray(np.clip(new, 0, 255).astype(np.uint8))
     return im.resize((W * S, H * S), Image.LANCZOS)
 
 
 def apply_veil(bg, veil):
+    """상단을 은은하게 아이보리로 밝혀 문구 가독성을 높인다."""
     if not veil:
         return bg
     h, a_max, pw = veil
@@ -102,102 +124,88 @@ def apply_veil(bg, veil):
     return Image.composite(layer, bg, Image.fromarray(mask, "L"))
 
 
-def apply_dark_veil(bg, dv):
-    """밤 풍경 카드 상단을 은은하게 어둡게 — 밝은 글자 가독성용"""
-    h, a_max, pw = dv
-    rows = np.zeros(H * S, dtype=np.float32)
-    limit = int(h * S)
-    ys = np.arange(H * S)
-    t = np.clip(1 - ys[:limit] / limit, 0, 1) ** pw
-    rows[:limit] = a_max * t * 255
-    mask = np.repeat(rows[:, None], W * S, axis=1).astype(np.uint8)
-    layer = Image.new("RGB", bg.size, (34, 54, 70))
-    return Image.composite(layer, bg, Image.fromarray(mask, "L"))
-
-
 def render(card):
     n = card["n"]
     bg = load_bg(n, card["ext"])
     bg = apply_veil(bg, card["veil"])
-    if card.get("dark_veil"):
-        bg = apply_dark_veil(bg, card["dark_veil"])
     base = bg.convert("RGBA")
 
-    ink = card["ink"] + (255,)
-    accent = card["accent"] + (255,)
-    muted = card["muted"] + (255,)
+    ink = INK + (255,)
+    accent = ACCENT + (255,)
+    muted = MUTED + (255,)
 
     # ---- 레이아웃 계산 ----
-    size = card["size"]
-    top_2027 = 74                      # '2027' 글자 위 기준
-    y_year = top_2027 + 58             # '2027' 아래(헤드라인 시작)
+    top_2027 = 80                      # '2027' 글자 위 기준
+    y_year = top_2027 + 62
 
     # 헤드라인 폭에 맞춰 자동 축소
-    while size > 34:
-        f_h = F(SERIF, size)
-        if max(tracked_w(line, f_h, 0) for line in card["lines"]) <= 876:
+    size = card["size"]
+    while size > 30:
+        f_h = F(FONT_MAIN, size)
+        if max(f_h.getlength(line) / S for line in card["lines"]) <= 860:
             break
         size -= 1
-    f_h = F(SERIF, size)
-    lh = size * 1.34
-    first_c = y_year + lh * 0.50
+    f_h = F(FONT_MAIN, size)
+    lh = size * 1.26
+    first_c = y_year + lh * 0.52
     line_centers = [first_c + i * lh for i in range(len(card["lines"]))]
-    block_bottom = line_centers[-1] + lh * 0.5
+    block_bottom = line_centers[-1] + lh * 0.52
 
-    orn_y = block_bottom + 30
-    sub_y = orn_y + 46
+    orn_y = block_bottom + 34
+    sub_y = orn_y + 48
 
     # ---- 그리기 레이어 ----
     layer = Image.new("RGBA", base.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
 
-    # 1) 2027 + 좌우 얇은 선 (실제 잉크 bbox 기준으로 간격 계산)
-    f_year = F(SERIF, 40)
-    yr = top_2027
+    # 1) 2027 + 좌우 동글 장식선 (실제 잉크 bbox 기준으로 간격 계산)
+    f_year = F(FONT_MAIN, 42)
     tmp = Image.new("RGBA", base.size, (0, 0, 0, 0))
     td = ImageDraw.Draw(tmp)
-    draw_tracked(td, (W / 2, yr), "2027", f_year, accent, track=9, anchor="mm")
-    bb = tmp.getbbox()                       # 픽셀 단위(S 적용)
+    draw_tracked(td, (W / 2, top_2027 + 24), "2027", f_year, accent, track=10, anchor="mm")
+    bb = tmp.getbbox()
     x_l, x_r = bb[0] / S, bb[2] / S
     cy = (bb[1] + bb[3]) / 2 / S
     layer.alpha_composite(tmp)
     d = ImageDraw.Draw(layer)
-    for x0, x1 in ((x_l - 30 - 74, x_l - 30), (x_r + 30, x_r + 30 + 74)):
-        d.line([(x0 * S, cy * S), (x1 * S, cy * S)], fill=accent[:3] + (150,), width=max(1, int(1.4 * S)))
+    line_w = max(1, int(2.2 * S))
+    line_col = ACCENT + (140,)
+    dot_col = ACCENT + (170,)
+    for x0, x1 in ((x_l - 34 - 66, x_l - 30), (x_r + 30, x_r + 30 + 66)):
+        d.line([(x0 * S, cy * S), (x1 * S, cy * S)], fill=line_col, width=line_w)
+        # 둥근 끝 + 작은 점
+        r0 = 1.9
+        for xx in (x0, x1):
+            d.ellipse([((xx - r0) * S, (cy - r0) * S), ((xx + r0) * S, (cy + r0) * S)], fill=dot_col)
+        # 바깥쪽 끝에 살짝 더 큰 동그라미
+        ox = x0 if x0 < W / 2 else x1
+        r1 = 3.0
+        d.ellipse([((ox - r1) * S, (cy - r1) * S), ((ox + r1) * S, (cy + r1) * S)], fill=accent)
 
-    # 2) 헤드라인
+    # 2) 헤드라인 (가운데 정렬)
     for line, c_y in zip(card["lines"], line_centers):
-        d.text((W / 2 * S, c_y * S), line, font=f_h, fill=ink, anchor="mm",
-               stroke_width=int(round(0.45 * S)), stroke_fill=ink)
+        d.text((W / 2 * S, c_y * S), line, font=f_h, fill=ink, anchor="mm")
 
-    # 3) 장식 구분선 ( — ◆ — )
-    orn_col = accent[:3] + (165,)
-    d.line([((W / 2 - 74) * S, orn_y * S), ((W / 2 - 16) * S, orn_y * S)], fill=orn_col, width=max(1, int(1.4 * S)))
-    d.line([((W / 2 + 16) * S, orn_y * S), ((W / 2 + 74) * S, orn_y * S)], fill=orn_col, width=max(1, int(1.4 * S)))
-    r = 4.2
-    d.polygon([((W / 2) * S, (orn_y - r) * S), ((W / 2 + r) * S, orn_y * S),
-               ((W / 2) * S, (orn_y + r) * S), ((W / 2 - r) * S, orn_y * S)], fill=accent[:3] + (210,))
+    # 3) 장식 구분선 ( — ♥ — )
+    orn_col = ACCENT + (150,)
+    oy = orn_y * S
+    hw = int(2.2 * S)
+    for x0, x1 in ((W / 2 - 78, W / 2 - 20), (W / 2 + 20, W / 2 + 78)):
+        d.line([(x0 * S, oy), (x1 * S, oy)], fill=orn_col, width=hw)
+        for xx in (x0, x1):
+            r0 = 1.9
+            d.ellipse([((xx - r0) * S, (orn_y - r0) * S), ((xx + r0) * S, (orn_y + r0) * S)], fill=orn_col)
+    d.polygon([(x * S, y * S) for x, y in heart_points(W / 2, orn_y - 0.5, 15)], fill=ACCENT + (215,))
 
-    # 4) 서브 문구
-    f_sub = F(SANS_M, 27)
+    # 4) 서브 문구 (가운데 정렬)
     sub = card["sub"]
-    sub_track = 1.6
-    # 너무 길면 줄임
-    s_size = 27
-    while tracked_w(sub, F(SANS_M, s_size), sub_track) > 860 and s_size > 18:
+    sub_track = 1.2
+    s_size = 30
+    while tracked_w(sub, F(FONT_SUB, s_size), sub_track) > 860 and s_size > 18:
         s_size -= 1
-    f_sub = F(SANS_M, s_size)
+    f_sub = F(FONT_SUB, s_size)
     draw_tracked(d, (W / 2, sub_y), sub, f_sub, muted, track=sub_track, anchor="mm")
 
-    # ---- 밤 카드는 글자 뒤 은은한 그림자 ----
-    if card["dark"]:
-        shadow = Image.new("RGBA", base.size, (0, 0, 0, 0))
-        shadow.paste(layer, (0, 0))
-        a = shadow.split()[3].point(lambda v: int(v * 0.55))
-        shadow.putalpha(a)
-        shadow = shadow.filter(ImageFilter.GaussianBlur(5 * S))
-        base.alpha_composite(shadow, (0, int(3 * S)))
-        base.alpha_composite(shadow, (0, int(3 * S)))
     base.alpha_composite(layer)
 
     out = base.convert("RGB").resize((W, H), Image.LANCZOS)
