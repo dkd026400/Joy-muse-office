@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-2027 정미년 새해 인사 카드 6장 (v4 — 귀여운 캐주얼 스타일)
-- 배경: script/bg/raw-1..6.png (2027-01-02 v4 — images 명령으로 생성한 귀엽고 동글동글한 캐주얼 수채화 일러스트, 글자 없음)
+2027 정미년 새해 인사 카드 6장 (v5 — 깔끔한 디지털/플랫 캐릭터 일러스트 스타일)
+- 배경: script/bg/raw-1..6.png (2027-01-02 v5 — images 명령으로 생성한 또렷한 아웃라인·플랫 셀 셰이딩의 귀여운 디지털 일러스트, 단색 크림 배경, 글자 없음)
 - 출력: card-1.png ~ card-6.png, preview.png (1080×1080, 워터마크·로고 없음)
 - 폰트: Jua (헤드라인·연도 — 동글동글 귀여운 캐주얼 폰트) + NanumSquareRound Bold (서브 문구)
 - 모든 텍스트 가로 중앙정렬(x = W/2)
@@ -25,27 +25,28 @@ MUTED = (132, 110, 90)
 IVORY = (255, 251, 242)
 
 # 카드별 설정 ------------------------------------------------------------
-# ext  : 위쪽 여백을 늘리려고 아래를 살짝 잘라내는 픽셀(원본 1024 기준), 반사 확장
-# veil : (높이, 최대 알파 0~1, 감쇠 지수) — 상단을 은은하게 밝히는 아이보리 그라데이션
+# ext   : 위쪽 여백을 늘리려고 아래를 살짝 잘라내는 픽셀(원본 1024 기준), 반사 확장
+# shift : 일러스트를 아래로 살짝 내려 문구와의 간격을 확보하는 픽셀(원본 1024 기준)
+# veil  : (높이, 최대 알파 0~1, 감쇠 지수) — 상단을 은은하게 밝히는 아이보리 그라데이션 (단색 배경은 None)
 CARDS = [
     dict(n=1, lines=["올 한 해도", "웃을 일만 가득하시길"],
          sub="정미년 새해 복 많이 받으세요", size=68,
-         ext=28, veil=(300, 0.35, 1.2)),
+         ext=0, shift=0, veil=None),
     dict(n=2, lines=["복도 돈도 양처럼", "몽글몽글 불려 보자"],
          sub="2027 정미년, 새해 복 많이 받아!", size=64,
-         ext=0, veil=(300, 0.30, 1.2)),
+         ext=0, shift=0, veil=None),
     dict(n=3, lines=["건강이 제일이에요", "올해도 행복하게 함께해요"],
          sub="정미년 새해 복 많이 받으세요", size=58,
-         ext=0, veil=(300, 0.35, 1.2)),
+         ext=0, shift=30, veil=None),
     dict(n=4, lines=["함께해서 든든했어요", "새해엔 더 크게 빛나시길"],
          sub="정미년 새해 복 많이 받으세요", size=60,
-         ext=0, veil=(300, 0.35, 1.2)),
+         ext=0, shift=0, veil=None),
     dict(n=5, lines=["마음 써 주신 덕분에", "따뜻한 한 해였어요"],
          sub="정미년 새해 복 많이 받으세요", size=64,
-         ext=0, veil=(300, 0.30, 1.2)),
+         ext=0, shift=0, veil=None),
     dict(n=6, lines=["서두르지 않아도 괜찮아", "올해는 다 잘 될 거야"],
          sub="정미년 새해 복 많이 받아!", size=58,
-         ext=0, veil=(320, 0.55, 1.1)),
+         ext=0, shift=24, veil=None),
 ]
 
 
@@ -96,8 +97,8 @@ def heart_points(cx, cy, size, n=96):
     return pts
 
 
-def load_bg(n, ext):
-    """AI 배경을 1080×1080으로. ext>0이면 위쪽 여백을 반사 확장하고 아래를 그만큼 잘라낸다."""
+def load_bg(n, ext, shift=0):
+    """AI 배경을 1080×1080으로. ext>0이면 위쪽 여백을 반사 확장하고, shift>0이면 아래로 내린다."""
     im = Image.open(os.path.join(BG_DIR, f"raw-{n}.png")).convert("RGB")
     im = im.resize((1024, 1024), Image.LANCZOS)
     if ext > 0:
@@ -105,6 +106,12 @@ def load_bg(n, ext):
         top = arr[:ext][::-1]
         kept = arr[: 1024 - ext]
         new = np.concatenate([top, kept], axis=0)
+        im = Image.fromarray(np.clip(new, 0, 255).astype(np.uint8))
+    if shift > 0:
+        arr = np.asarray(im).astype(np.float32)
+        fill = arr[:24].reshape(-1, 3).mean(axis=0)
+        pad = np.repeat(fill[None, None, :], shift, axis=0).repeat(1024, axis=1)
+        new = np.concatenate([pad, arr[: 1024 - shift]], axis=0)
         im = Image.fromarray(np.clip(new, 0, 255).astype(np.uint8))
     return im.resize((W * S, H * S), Image.LANCZOS)
 
@@ -126,8 +133,8 @@ def apply_veil(bg, veil):
 
 def render(card):
     n = card["n"]
-    bg = load_bg(n, card["ext"])
-    bg = apply_veil(bg, card["veil"])
+    bg = load_bg(n, card["ext"], card.get("shift", 0))
+    bg = apply_veil(bg, card.get("veil"))
     base = bg.convert("RGBA")
 
     ink = INK + (255,)
