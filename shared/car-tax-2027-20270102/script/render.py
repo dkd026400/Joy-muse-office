@@ -507,7 +507,7 @@ def card6():
     put(c, "c6-c1", rx0 + 70, gy0 + 39, "카드로 낼 계획이라면", gw - 92, 22, 16, INK, "b", anchor="lm", track=-0.4)
     put(c, "c6-c2", rx0 + 26, gy0 + 92, "서울 이택스 공지에 카드사별", gw - 48, 19, 14, INK_SOFT, "sb", anchor="lm", track=-0.3)
     put(c, "c6-c3", rx0 + 26, gy0 + 124, "부분 무이자 할부가 있어요", gw - 48, 21, 15, TERRA_D, "b", anchor="lm", track=-0.4)
-    put(c, "c6-c4", rx0 + 26, gy0 + 158, "앞 3~6개월은 이자 부담", gw - 48, 18, 13, INK_SOFT, "sb", anchor="lm", track=-0.2)
+    put(c, "c6-c4", rx0 + 26, gy0 + 158, "앞 1~6개월은 이자 부담", gw - 48, 18, 13, INK_SOFT, "sb", anchor="lm", track=-0.2)
     put(c, "c6-c5", rx0 + 26, gy0 + 182, "카드 포인트·마일리지 적립은 제외", gw - 48, 18, 13, INK_SOFT, "sb", anchor="lm", track=-0.2)
 
     strip_dark(c, gy0 + gh + 16, 70, "2027년 1월 카드사 부분 무이자 할부는 서울시 이택스 공지 기준이에요", icon="📌",
